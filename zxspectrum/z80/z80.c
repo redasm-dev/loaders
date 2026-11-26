@@ -2,7 +2,7 @@
 #include "common.h"
 #include "z80/z80_format.h"
 
-static bool z80_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool z80_parse(RDLoader* ldr, const RDParseRequest* req) {
     if(rd_stricmp(req->ext, "z80") != 0) return false;
 
     Z80Format* z80 = (Z80Format*)ldr;

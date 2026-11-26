@@ -81,7 +81,7 @@ static const char* xbe_get_processor(const RDLoader* ldr) {
     return "x86_32";
 }
 
-static bool xbe_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool xbe_parse(RDLoader* ldr, const RDParseRequest* req) {
     XBEFormat* xbe = (XBEFormat*)ldr;
 
     u32 magic;

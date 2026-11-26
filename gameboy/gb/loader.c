@@ -162,7 +162,7 @@ static void _gb_map_ram(RDContext* ctx, const GBCartridge* gb) {
     }
 }
 
-static bool gb_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool gb_parse(RDLoader* ldr, const RDParseRequest* req) {
     if(rd_reader_get_length(req->input) < GB_MIN_ROM_SIZE) return false;
 
     GBCartridge* gb = (GBCartridge*)ldr;

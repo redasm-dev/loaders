@@ -5,7 +5,7 @@
 #define COM_SEG_START 0x0100
 #define COM_SEG_END 0x10000
 
-static bool com_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool com_parse(RDLoader* ldr, const RDParseRequest* req) {
     RD_UNUSED(ldr);
     if(rd_reader_expect_le16(req->input, MZ_DOS_SIGNATURE)) return false;
 

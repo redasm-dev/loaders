@@ -18,7 +18,7 @@ typedef struct PsxExeHeader {
     u32 SavedSP, SavedFP, SavedGP, SavedRA, SavedS0;
 } PsxExeHeader;
 
-static bool psx_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool psx_parse(RDLoader* ldr, const RDParseRequest* req) {
     PsxExeHeader* h = (PsxExeHeader*)ldr;
 
     rd_reader_read_exact(req->input, h->id, sizeof(h->id));

@@ -42,7 +42,7 @@ static void _ne_set_entry_point(NEFormat* ne, RDContext* ctx) {
     rd_library_sregval(ctx, entry, "cs", cs_base >> 4);
 }
 
-static bool ne_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool ne_parse(RDLoader* ldr, const RDParseRequest* req) {
     NEFormat* ne = (NEFormat*)ldr;
     if(!mz_read_dos_header(req->input, &ne->dosheader)) return false;
 

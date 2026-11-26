@@ -2,7 +2,7 @@
 #include "common.h"
 #include "sna_format.h"
 
-static bool sna_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool sna_parse(RDLoader* ldr, const RDParseRequest* req) {
     if(rd_stricmp(req->ext, "sna") != 0) return false;
 
     usize len = rd_reader_get_length(req->input);

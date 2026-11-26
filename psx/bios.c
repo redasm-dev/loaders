@@ -22,7 +22,7 @@
 #define PSX_BIOS_RAM_START 0x00000000
 #define PSX_BIOS_RAM_END 0x00200000
 
-static bool psxbios_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool psxbios_parse(RDLoader* ldr, const RDParseRequest* req) {
     RD_UNUSED(ldr);
     if(rd_reader_get_length(req->input) != PSX_BIOS_SIZE) return false;
 

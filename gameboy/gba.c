@@ -116,7 +116,7 @@ static bool _gba_parse_address(const GBACartridge* gba, u32* addr) {
     return true;
 }
 
-static bool gba_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool gba_parse(RDLoader* ldr, const RDParseRequest* req) {
     GBACartridge* gba = (GBACartridge*)ldr;
 
     if(!_gba_read_cartridge(req->input, gba) || gba->fixed_val != 0x96)

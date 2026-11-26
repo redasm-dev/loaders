@@ -99,7 +99,7 @@ static void _dex_name_fields(RDContext* ctx, RDReader* r, DEXFormat* dex) {
     }
 }
 
-static bool dex_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool dex_parse(RDLoader* ldr, const RDParseRequest* req) {
     DEXFormat* dex = (DEXFormat*)ldr;
 
     dex->version = dex_read_header(req->input, &dex->header);

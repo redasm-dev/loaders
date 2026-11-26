@@ -49,7 +49,7 @@ static usize _mz_image_size(const MZDosHeader* dh) {
 //     }
 // }
 
-static bool mz_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool mz_parse(RDLoader* ldr, const RDParseRequest* req) {
     MZDosHeader* dh = (MZDosHeader*)ldr;
     if(!mz_read_dos_header(req->input, dh)) return false;
     return mz_match_signature(req->input, dh, 0);

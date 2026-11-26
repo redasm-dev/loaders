@@ -5,7 +5,7 @@
 #include "le/objects.h"
 #include "le/vxd.h"
 
-static bool le_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool le_parse(RDLoader* ldr, const RDParseRequest* req) {
     LEFormat* le = (LEFormat*)ldr;
     if(!mz_read_dos_header(req->input, &le->dosheader)) return false;
 

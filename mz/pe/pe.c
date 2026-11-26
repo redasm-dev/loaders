@@ -13,7 +13,7 @@
 
 #define PE_OPT_WIDE_SCAN "wide_scan"
 
-static bool pe_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool pe_parse(RDLoader* ldr, const RDParseRequest* req) {
     PEFormat* pe = (PEFormat*)ldr;
     if(!mz_read_dos_header(req->input, &pe->dosheader)) return false;
 

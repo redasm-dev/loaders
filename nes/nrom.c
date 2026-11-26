@@ -7,7 +7,7 @@
 #define NROM_CPU_END 0x10000    // exclusive, covers up to $FFFF
 #define NROM_BANK_SIZE 0x4000UL // 16KB
 
-static bool nrom_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool nrom_parse(RDLoader* ldr, const RDParseRequest* req) {
     if(rd_stricmp(req->ext, "nes") != 0) return false;
 
     INesHeader* hdr = (INesHeader*)ldr;

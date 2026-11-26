@@ -29,7 +29,7 @@ static bool _tap_compute_ram_size(RDReader* r, RDAddress* out_ram_end) {
     return true;
 }
 
-static bool tap_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool tap_parse(RDLoader* ldr, const RDParseRequest* req) {
     RD_UNUSED(ldr);
 
     if(rd_stricmp(req->ext, "tap") != 0) return false;

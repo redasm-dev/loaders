@@ -222,7 +222,7 @@ static void _elf_load_symbols(ELFFormat* elf, RDContext* ctx) {
     }
 }
 
-static bool elf_parse(RDLoader* ldr, const RDLoaderRequest* req) {
+static bool elf_parse(RDLoader* ldr, const RDParseRequest* req) {
     ELFFormat* elf = (ELFFormat*)ldr;
     rd_reader_read_exact(req->input, &elf->ident, sizeof(elf->ident));
     if(rd_reader_has_error(req->input)) return false;
