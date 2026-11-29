@@ -259,7 +259,8 @@ static void dalvik_emulate(RDContext* ctx, const RDInstruction* instr,
 
 static bool dalvik_render_operand(RDRenderer* r, const RDInstruction* instr,
                                   int idx, RDProcessor* p) {
-    Dalvik* dalvik = (Dalvik*)p;
+    RD_UNUSED(p);
+
     RDContext* ctx = rd_renderer_get_context(r);
     const RDOperand* op = &instr->operands[idx];
 

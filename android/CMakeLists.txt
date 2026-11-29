@@ -17,6 +17,7 @@ target_sources(${PROJECT_NAME}
         dex/dex.c
         dex/file.c
         dex/format.c
+        dex/load.c
         dex/map.c
         dex/mutf8.c
         dex/sections.c
