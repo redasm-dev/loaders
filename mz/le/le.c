@@ -53,7 +53,6 @@ static void le_destroy(RDLoader* ldr) {
     LEFormat* le = (LEFormat*)ldr;
     le_objectslice_destroy(&le->objects);
     le_importslice_destroy(&le->imports);
-    rd_free(le);
 }
 
 static const char* le_get_name(const RDLoader* ldr) {

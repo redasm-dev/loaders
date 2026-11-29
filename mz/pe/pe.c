@@ -235,7 +235,6 @@ static void pe_destroy(RDLoader* ldr) {
     pe->rich_header.length = 0;
 
     rd_free(pe->sections);
-    rd_free(ldr);
 }
 
 static const char* pe_get_name(const RDLoader* ldr) {
