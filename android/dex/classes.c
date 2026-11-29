@@ -60,7 +60,7 @@ static bool _dex_read_try_item(RDReader* r, DEXTryItem* v) {
     return !rd_reader_has_error(r);
 }
 
-static bool _dex_get_class_def(RDReader* r, const DEXFormat* dex, u32 idx,
+static bool _dex_get_class_def(RDReader* r, const DEXFile* dex, u32 idx,
                                DEXClassDef* cd) {
     if(idx >= dex->header.class_defs_size) return false;
 
@@ -73,7 +73,7 @@ static bool _dex_get_class_def(RDReader* r, const DEXFormat* dex, u32 idx,
     return ok;
 }
 
-static void _dex_emit_handler_list(RDContext* ctx, RDReader* r, DEXFormat* dex,
+static void _dex_emit_handler_list(RDContext* ctx, RDReader* r, DEXFile* dex,
                                    u64 insns, u64 try_start, u64 list) {
     rd_reader_save(r);
     rd_reader_seek(r, list);
@@ -114,7 +114,7 @@ done:
     rd_reader_restore(r);
 }
 
-static void _dex_emit_handlers(RDContext* ctx, RDReader* r, DEXFormat* dex,
+static void _dex_emit_handlers(RDContext* ctx, RDReader* r, DEXFile* dex,
                                u64 insns, u64 tries, u64 handlers,
                                u16 tries_size) {
     for(u16 i = 0; i < tries_size; i++) {
@@ -141,7 +141,7 @@ static void _dex_emit_handlers(RDContext* ctx, RDReader* r, DEXFormat* dex,
     }
 }
 
-static void _dex_emit_method(RDContext* ctx, RDReader* r, DEXFormat* dex,
+static void _dex_emit_method(RDContext* ctx, RDReader* r, DEXFile* dex,
                              u32 methodidx, u32 code_off, bool skipped) {
     char* name = rd_strdup(dex_method_name(r, dex, methodidx));
 
@@ -209,7 +209,7 @@ static void _dex_emit_method(RDContext* ctx, RDReader* r, DEXFormat* dex,
     rd_free(name);
 }
 
-static bool _dex_walk_methods(RDContext* ctx, RDReader* r, DEXFormat* dex,
+static bool _dex_walk_methods(RDContext* ctx, RDReader* r, DEXFile* dex,
                               u64 count, bool skipped) {
     u64 methodidx = 0;
 
@@ -255,7 +255,7 @@ static bool _dex_skip_fields(RDReader* r, u64 count) {
     return true;
 }
 
-static bool _dex_walk_class_data(RDContext* ctx, RDReader* r, DEXFormat* dex,
+static bool _dex_walk_class_data(RDContext* ctx, RDReader* r, DEXFile* dex,
                                  u32 class_data_off, bool skipped) {
     if(class_data_off >= dex->header.file_size) return false;
 
@@ -310,7 +310,7 @@ static bool _dex_class_is_skipped(RDContext* ctx, const char* descriptor) {
     return false;
 }
 
-bool dex_walk_classes(RDContext* ctx, RDReader* r, DEXFormat* dex) {
+bool dex_walk_classes(RDContext* ctx, RDReader* r, DEXFile* dex) {
     u32 walked = 0, skipped = 0;
 
     for(u32 i = 0; i < dex->header.class_defs_size; i++) {

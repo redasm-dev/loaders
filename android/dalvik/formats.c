@@ -4,7 +4,7 @@ static bool _dalvik_index_to_address(const RDContext* ctx, const Dalvik* dalvik,
                                      u8 kind, u32 idx, RDAddress* addr) {
     if(!dalvik->is_valid) return false;
 
-    const DEXHeader* h = &dalvik->header;
+    const DEXHeader* h = &dalvik->file.header;
 
     if(kind == DALVIK_IDX_STRING) {
         if(idx >= h->string_ids_size) return false;

@@ -74,14 +74,6 @@ typedef struct DEXClassDef {
     u32 static_values_off;
 } DEXClassDef;
 
-typedef struct DEXFormat {
-    u32 version;
-    DEXHeader header;
-    RDScratchBuffer* raw_buf;
-    RDScratchBuffer* string_buf;
-    RDScratchBuffer* name_buf;
-} DEXFormat;
-
 u32 dex_read_header(RDReader* r, DEXHeader* v);
 bool dex_read_string_id(RDReader* r, DEXStringId* v);
 bool dex_read_type_id(RDReader* r, DEXTypeId* v);
@@ -89,7 +81,3 @@ bool dex_read_proto_id(RDReader* r, DEXProtoId* v);
 bool dex_read_field_id(RDReader* r, DEXFieldId* v);
 bool dex_read_method_id(RDReader* r, DEXMethodId* v);
 bool dex_read_class_def(RDReader* r, DEXClassDef* v);
-
-bool dex_validate_header(const RDReader* r, const DEXFormat* dex);
-bool dex_validate_checksum(RDReader* r, const DEXFormat* dex);
-bool dex_validate_signature(RDReader* r, const DEXFormat* dex);

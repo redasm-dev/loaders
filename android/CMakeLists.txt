@@ -15,6 +15,7 @@ target_sources(${PROJECT_NAME}
         dalvik/opcodes.c
         dex/classes.c
         dex/dex.c
+        dex/file.c
         dex/format.c
         dex/map.c
         dex/mutf8.c

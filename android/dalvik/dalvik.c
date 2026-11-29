@@ -8,7 +8,7 @@
 
 static void _dalvik_read_map(RDContext* ctx, Dalvik* dalvik) {
     DEXMap map;
-    if(!dex_read_map(rd_get_reader(ctx), &dalvik->header, &map)) return;
+    if(!dex_read_map(rd_get_reader(ctx), &dalvik->file, &map)) return;
 
     const DEXMapItem* it = dex_map_find(&map, DEX_TYPE_CALL_SITE_ID_ITEM);
 
@@ -86,24 +86,16 @@ static void dalvik_setup(RDContext* ctx, RDProcessor* p) {
 
     RDReader* r = rd_get_reader(ctx);
     rd_reader_seek(r, 0);
-    dalvik->is_valid = dex_read_header(r, &dalvik->header) != 0;
+
+    dalvik->is_valid =
+        !rd_reader_has_error(r) && dex_file_open(&dalvik->file, r);
+
     if(dalvik->is_valid) _dalvik_read_map(ctx, dalvik);
-}
-
-static RDProcessor* dalvik_create(const RDProcessorPlugin* plugin) {
-    RD_UNUSED(plugin);
-
-    Dalvik* dalvik = (Dalvik*)rd_alloc0(1, sizeof(Dalvik));
-    dalvik->raw_buf = rd_scratch_create();
-    dalvik->string_buf = rd_scratch_create();
-    return (RDProcessor*)dalvik;
 }
 
 static void dalvik_destroy(RDProcessor* p) {
     Dalvik* dalvik = (Dalvik*)p;
-    rd_scratch_destroy(dalvik->string_buf);
-    rd_scratch_destroy(dalvik->raw_buf);
-    rd_free(dalvik);
+    dex_file_close(&dalvik->file);
 }
 
 static void dalvik_decode(RDContext* ctx, RDInstruction* instr,
@@ -363,8 +355,8 @@ static bool dalvik_query_reg(RDQueryReg* q, RDProcessor* p) {
 const RDProcessorPlugin DALVIK = {
     .id = "android_dalvik",
     .name = "Dalvik",
+    .instance_size = sizeof(Dalvik),
     .ptr_size = sizeof(u32),
-    .create = dalvik_create,
     .destroy = dalvik_destroy,
     .setup = dalvik_setup,
     .get_mnemonic = dalvik_get_mnemonic,

@@ -74,7 +74,7 @@ static void _dex_append_type_name(RDScratchBuffer* buf, const char* desc) {
         rd_scratch_puts(buf, "_arr");
 }
 
-static bool _dex_get_type_descriptor_idx(RDReader* r, const DEXFormat* dex,
+static bool _dex_get_type_descriptor_idx(RDReader* r, const DEXFile* dex,
                                          u32 typeidx, u32* stridx) {
     if(typeidx >= dex->header.type_ids_size) {
         RD_LOG_FAIL("type index %" PRIu32 " out of range (%" PRIu32 ")",
@@ -97,7 +97,7 @@ static bool _dex_get_type_descriptor_idx(RDReader* r, const DEXFormat* dex,
     return ok;
 }
 
-static bool _dex_get_field_id(RDReader* r, const DEXFormat* dex, u32 fieldidx,
+static bool _dex_get_field_id(RDReader* r, const DEXFile* dex, u32 fieldidx,
                               DEXFieldId* fid) {
     if(fieldidx >= dex->header.field_ids_size) {
         RD_LOG_FAIL("field index %" PRIu32 " out of range (%" PRIu32 ")",
@@ -114,7 +114,7 @@ static bool _dex_get_field_id(RDReader* r, const DEXFormat* dex, u32 fieldidx,
     return ok;
 }
 
-static bool _dex_get_proto_id(RDReader* r, const DEXFormat* dex, u32 protoidx,
+static bool _dex_get_proto_id(RDReader* r, const DEXFile* dex, u32 protoidx,
                               DEXProtoId* pid) {
     if(protoidx >= dex->header.proto_ids_size) {
         RD_LOG_FAIL("proto index %" PRIu32 " out of range (%" PRIu32 ")",
@@ -131,7 +131,7 @@ static bool _dex_get_proto_id(RDReader* r, const DEXFormat* dex, u32 protoidx,
     return ok;
 }
 
-static bool _dex_get_method_id(RDReader* r, const DEXFormat* dex, u32 methodidx,
+static bool _dex_get_method_id(RDReader* r, const DEXFile* dex, u32 methodidx,
                                DEXMethodId* mid) {
     if(methodidx >= dex->header.method_ids_size) {
         RD_LOG_FAIL("method index %" PRIu32 " out of range (%" PRIu32 ")",
@@ -284,18 +284,18 @@ fail:
     return NULL;
 }
 
-const char* dex_read_string(RDReader* r, DEXFormat* dex, u32 idx,
+const char* dex_read_string(RDReader* r, DEXFile* dex, u32 idx,
                             RDScratchBuffer* buf) {
     return dex_read_string_to(r, &dex->header, idx, dex->raw_buf, buf);
 }
 
-const char* dex_type_descriptor(RDReader* r, DEXFormat* dex, u32 typeidx) {
+const char* dex_type_descriptor(RDReader* r, DEXFile* dex, u32 typeidx) {
     u32 stridx;
     if(!_dex_get_type_descriptor_idx(r, dex, typeidx, &stridx)) return NULL;
     return dex_read_string(r, dex, stridx, dex->string_buf);
 }
 
-const char* dex_type_name(RDReader* r, DEXFormat* dex, u32 typeidx) {
+const char* dex_type_name(RDReader* r, DEXFile* dex, u32 typeidx) {
     const char* desc = dex_type_descriptor(r, dex, typeidx);
     if(!desc) return NULL;
 
@@ -305,7 +305,7 @@ const char* dex_type_name(RDReader* r, DEXFormat* dex, u32 typeidx) {
     return rd_scratch_data(dex->name_buf);
 }
 
-const char* dex_method_name(RDReader* r, DEXFormat* dex, u32 methodidx) {
+const char* dex_method_name(RDReader* r, DEXFile* dex, u32 methodidx) {
     DEXMethodId mid;
     if(!_dex_get_method_id(r, dex, methodidx, &mid)) return NULL;
 
@@ -335,7 +335,7 @@ const char* dex_method_name(RDReader* r, DEXFormat* dex, u32 methodidx) {
     return rd_scratch_data(dex->name_buf);
 }
 
-const char* dex_field_name(RDReader* r, DEXFormat* dex, u32 fieldidx) {
+const char* dex_field_name(RDReader* r, DEXFile* dex, u32 fieldidx) {
     DEXFieldId fid;
     if(!_dex_get_field_id(r, dex, fieldidx, &fid)) return NULL;
 
@@ -355,7 +355,7 @@ const char* dex_field_name(RDReader* r, DEXFormat* dex, u32 fieldidx) {
     return rd_scratch_data(dex->name_buf);
 }
 
-const char* dex_proto_name(RDReader* r, DEXFormat* dex, u32 protoidx) {
+const char* dex_proto_name(RDReader* r, DEXFile* dex, u32 protoidx) {
     DEXProtoId pid;
     if(!_dex_get_proto_id(r, dex, protoidx, &pid)) return NULL;
 

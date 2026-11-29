@@ -17,7 +17,7 @@ static void _dex_type_struct_table(RDContext* ctx, const DEXMap* map, u16 type,
 }
 
 static void _dex_xref_call_sites(RDContext* ctx, RDReader* r,
-                                 const DEXFormat* dex, const DEXMap* map) {
+                                 const DEXFile* dex, const DEXMap* map) {
     const DEXMapItem* it = dex_map_find(map, DEX_TYPE_CALL_SITE_ID_ITEM);
     if(!it || !it->size) return;
 
@@ -37,7 +37,7 @@ static void _dex_xref_call_sites(RDContext* ctx, RDReader* r,
 }
 
 static void _dex_type_type_lists(RDContext* ctx, RDReader* r,
-                                 const DEXFormat* dex, const DEXMap* map) {
+                                 const DEXFile* dex, const DEXMap* map) {
     const DEXMapItem* it = dex_map_find(map, DEX_TYPE_TYPE_LIST);
     if(!it || !it->size) return;
 
@@ -70,7 +70,7 @@ static void _dex_type_type_lists(RDContext* ctx, RDReader* r,
 }
 
 static void _dex_type_offset_lists(RDContext* ctx, RDReader* r,
-                                   const DEXFormat* dex, const DEXMap* map,
+                                   const DEXFile* dex, const DEXMap* map,
                                    u16 type) {
     const DEXMapItem* it = dex_map_find(map, type);
     if(!it || !it->size) return;
@@ -106,7 +106,7 @@ static void _dex_type_offset_lists(RDContext* ctx, RDReader* r,
     }
 }
 
-void dex_type_sections(RDContext* ctx, RDReader* r, const DEXFormat* dex,
+void dex_type_sections(RDContext* ctx, RDReader* r, const DEXFile* dex,
                        const DEXMap* map) {
     // fixed stride
     _dex_type_u32_table(ctx, map, DEX_TYPE_CALL_SITE_ID_ITEM);

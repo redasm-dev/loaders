@@ -20,7 +20,7 @@ static void _dex_type_table(RDContext* ctx, u32 off, u32 size,
     rd_library_type(ctx, off, tname, size, RD_TYPE_NONE);
 }
 
-static void _dex_name_strings(RDContext* ctx, RDReader* r, DEXFormat* dex) {
+static void _dex_name_strings(RDContext* ctx, RDReader* r, DEXFile* dex) {
     const DEXHeader* hdr = &dex->header;
 
     for(u32 i = 0; i < hdr->string_ids_size; i++) {
@@ -47,7 +47,7 @@ static void _dex_name_strings(RDContext* ctx, RDReader* r, DEXFormat* dex) {
     }
 }
 
-static void _dex_name_protos(RDContext* ctx, RDReader* r, DEXFormat* dex) {
+static void _dex_name_protos(RDContext* ctx, RDReader* r, DEXFile* dex) {
     for(u32 i = 0; i < dex->header.proto_ids_size; i++) {
         const char* n = dex_proto_name(r, dex, i);
 
@@ -61,7 +61,7 @@ static void _dex_name_protos(RDContext* ctx, RDReader* r, DEXFormat* dex) {
     }
 }
 
-static void _dex_name_methods(RDContext* ctx, RDReader* r, DEXFormat* dex) {
+static void _dex_name_methods(RDContext* ctx, RDReader* r, DEXFile* dex) {
     for(u32 i = 0; i < dex->header.method_ids_size; i++) {
         const char* n = dex_method_name(r, dex, i);
 
@@ -75,7 +75,7 @@ static void _dex_name_methods(RDContext* ctx, RDReader* r, DEXFormat* dex) {
     }
 }
 
-static void _dex_name_types(RDContext* ctx, RDReader* r, DEXFormat* dex) {
+static void _dex_name_types(RDContext* ctx, RDReader* r, DEXFile* dex) {
     for(u32 i = 0; i < dex->header.type_ids_size; i++) {
         const char* n = dex_type_name(r, dex, i);
 
@@ -89,7 +89,7 @@ static void _dex_name_types(RDContext* ctx, RDReader* r, DEXFormat* dex) {
     }
 }
 
-static void _dex_name_fields(RDContext* ctx, RDReader* r, DEXFormat* dex) {
+static void _dex_name_fields(RDContext* ctx, RDReader* r, DEXFile* dex) {
     for(u32 i = 0; i < dex->header.field_ids_size; i++) {
         const char* n = dex_field_name(r, dex, i);
         if(!n) continue;
@@ -100,26 +100,33 @@ static void _dex_name_fields(RDContext* ctx, RDReader* r, DEXFormat* dex) {
 }
 
 static bool dex_parse(RDLoader* ldr, const RDParseRequest* req) {
-    DEXFormat* dex = (DEXFormat*)ldr;
+    DEXFile* dex = (DEXFile*)ldr;
+    if(!dex_file_open(dex, req->input)) return false;
 
-    dex->version = dex_read_header(req->input, &dex->header);
-    if(!dex->version) return false;
+    u64 avail = rd_reader_get_length(req->input) - dex->origin;
 
-    return dex_validate_header(req->input, dex);
+    if(dex->header.file_size > avail) {
+        RD_LOG_FAIL("file_size %" PRIu32 " exceeds input length %" PRIu64,
+                    dex->header.file_size, avail);
+        dex_file_close(dex);
+        return false;
+    }
+
+    return true;
 }
 
 static bool dex_load(RDLoader* ldr, RDContext* ctx) {
-    DEXFormat* dex = (DEXFormat*)ldr;
+    DEXFile* dex = (DEXFile*)ldr;
     RDReader* r = rd_get_input_reader(ctx);
 
-    if(!dex_validate_checksum(r, dex))
+    if(!dex_file_validate_checksum(dex, r))
         RD_LOG_WARN("DEX checksum mismatch (file may be packed or patched)");
 
-    if(!dex_validate_signature(r, dex))
+    if(!dex_file_validate_signature(dex, r))
         RD_LOG_WARN("DEX signature mismatch (file may be packed or patched)");
 
     DEXMap map;
-    if(!dex_read_map(r, &dex->header, &map)) return false;
+    if(!dex_read_map(r, dex, &map)) return false;
     if(!dex_map_segments(ctx, dex, &map)) return false;
 
     r = rd_get_reader(ctx);
@@ -147,26 +154,13 @@ static bool dex_load(RDLoader* ldr, RDContext* ctx) {
     return true;
 }
 
-static RDLoader* dex_create(const RDLoaderPlugin* plugin) {
-    RD_UNUSED(plugin);
-
-    DEXFormat* dex = (DEXFormat*)rd_alloc0(1, sizeof(DEXFormat));
-    dex->raw_buf = rd_scratch_create();
-    dex->string_buf = rd_scratch_create();
-    dex->name_buf = rd_scratch_create();
-    return (RDLoader*)dex;
-}
-
 static void dex_destroy(RDLoader* ldr) {
-    DEXFormat* dex = (DEXFormat*)ldr;
-    rd_scratch_destroy(dex->name_buf);
-    rd_scratch_destroy(dex->string_buf);
-    rd_scratch_destroy(dex->raw_buf);
-    rd_free(dex);
+    DEXFile* dex = (DEXFile*)ldr;
+    dex_file_close(dex);
 }
 
 static const char* dex_get_name(const RDLoader* ldr) {
-    const DEXFormat* dex = (const DEXFormat*)ldr;
+    const DEXFile* dex = (const DEXFile*)ldr;
     return rd_format("Android DEX Version %03" PRIu32, dex->version);
 }
 
@@ -193,7 +187,7 @@ static void dex_get_options(RDLoader* ldr, RDLoaderOptionBuilder* b) {
 
 const RDLoaderPlugin DEX = {
     .id = "android_dex",
-    .create = dex_create,
+    .instance_size = sizeof(DEXFile),
     .destroy = dex_destroy,
     .parse = dex_parse,
     .load = dex_load,

@@ -1,5 +1,5 @@
 #pragma once
 
-#include "format.h"
+#include "dex/file.h"
 
-bool dex_walk_classes(RDContext* ctx, RDReader* r, DEXFormat* dex);
+bool dex_walk_classes(RDContext* ctx, RDReader* r, DEXFile* dex);
