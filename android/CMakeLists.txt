@@ -10,6 +10,7 @@ add_library(${PROJECT_NAME} SHARED)
 
 target_sources(${PROJECT_NAME} 
     PRIVATE
+        apk/apk.c
         dalvik/dalvik.c
         dalvik/formats.c
         dalvik/opcodes.c

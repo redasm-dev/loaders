@@ -16,3 +16,4 @@
  */
 bool dex_file_load(DEXFile* self, RDContext* ctx, RDReader* src,
                    RDAddress base);
+void dex_file_get_options(RDLoaderOptionBuilder* b);

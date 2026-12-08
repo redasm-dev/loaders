@@ -21,7 +21,7 @@ static bool dex_parse(RDLoader* ldr, const RDParseRequest* req) {
 
 static bool dex_load(RDLoader* ldr, RDContext* ctx) {
     rd_kb_load(ctx, "platform/android/dex");
-    return dex_file_load((DEXFile*)ldr, ctx, rd_get_input_reader(ctx), 0);
+    return dex_file_load((DEXFile*)ldr, ctx, NULL, 0);
 }
 
 static void dex_destroy(RDLoader* ldr) {
@@ -31,7 +31,7 @@ static void dex_destroy(RDLoader* ldr) {
 
 static const char* dex_get_name(const RDLoader* ldr) {
     const DEXFile* dex = (const DEXFile*)ldr;
-    return rd_format("Android DEX Version %03" PRIu32, dex->version);
+    return rd_format("Dalvik Executable Version %03" PRIu32, dex->version);
 }
 
 static const char* dex_get_processor(const RDLoader* ldr) {
@@ -41,18 +41,7 @@ static const char* dex_get_processor(const RDLoader* ldr) {
 
 static void dex_get_options(RDLoader* ldr, RDLoaderOptionBuilder* b) {
     RD_UNUSED(ldr);
-
-    // clang-format off
-    rd_loader_options_set_group(b, "Framework");
-    rd_loader_options_add_bool(b, "skip_android", "Skip android.*", NULL, true);
-    rd_loader_options_add_bool(b, "skip_java", "Skip java.* and javax.*", NULL, true);
- 
-    rd_loader_options_set_group(b, "Bundled libraries");
-    rd_loader_options_add_bool(b, "skip_support", "Skip android.support.*", NULL, true);
-    rd_loader_options_add_bool(b, "skip_androidx", "Skip androidx.*", NULL, true);
-    rd_loader_options_add_bool(b, "skip_google", "Skip com.google.*", NULL, true);
-    rd_loader_options_add_bool(b, "skip_kotlin", "Skip kotlin.*", NULL, true);
-    // clang-format on
+    dex_file_get_options(b);
 }
 
 const RDLoaderPlugin DEX = {

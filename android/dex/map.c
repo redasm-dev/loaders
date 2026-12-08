@@ -1,6 +1,35 @@
 #include "map.h"
 #include <inttypes.h>
 
+#define DEX_BLOCK_SIZE 4096
+
+typedef struct DEXCopy {
+    RDContext* ctx;
+    RDAddress addr; // where the next block goes
+    bool ok;
+} DEXCopy;
+
+static void _dex_copy_block(const RDReaderBlock* b) {
+    DEXCopy* c = (DEXCopy*)b->userdata;
+    if(rd_write(c->ctx, c->addr, b->data, b->length) != b->length)
+        c->ok = false;
+    c->addr += b->length;
+}
+
+static bool _dex_map_bytes(RDContext* ctx, RDReader* src, const DEXFile* dex,
+                           u32 off, u32 size) {
+    if(!src) return rd_map_input_n(ctx, off, off, size);
+
+    DEXCopy c = {.ctx = ctx, .addr = off, .ok = true};
+
+    rd_reader_save(src);
+    rd_reader_seek(src, dex->origin + off);
+    usize n = rd_reader_read_block(src, size, 4096, _dex_copy_block, &c);
+    rd_reader_restore(src);
+
+    return c.ok && n == size;
+}
+
 #define DEX_MAP_ITEM_SIZE 12 // u16 type, u16 unused, u32 size, u32 offset
 
 typedef struct DEXMapTypeInfo {
@@ -147,7 +176,8 @@ fail:
     return false;
 }
 
-bool dex_map_segments(RDContext* ctx, const DEXFile* dex, const DEXMap* map) {
+bool dex_map_segments(RDContext* ctx, const DEXFile* dex, const DEXMap* map,
+                      RDReader* src) {
     if(!map->count) return false;
 
     bool ok = false;
@@ -196,7 +226,11 @@ bool dex_map_segments(RDContext* ctx, const DEXFile* dex, const DEXMap* map) {
         }
 
         // DEX has no BSS; every section is backed by file bytes
-        rd_map_input_n(ctx, it->offset, it->offset, size);
+        if(!_dex_map_bytes(ctx, src, dex, it->offset, size)) {
+            RD_LOG_FAIL("cannot fill segment '%s'", name);
+            continue;
+        }
+
         ok = true;
     }
 

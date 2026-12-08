@@ -100,7 +100,7 @@ static void _dex_name_fields(RDContext* ctx, RDReader* r, DEXFile* dex) {
 
 bool dex_file_load(DEXFile* self, RDContext* ctx, RDReader* src,
                    RDAddress base) {
-    if(!self || !ctx || !src) return false;
+    if(!self || !ctx) return false;
 
     if(base) {
         RD_LOG_FAIL("DEX at base %" PRIX64 ": non-zero bases are not "
@@ -109,18 +109,20 @@ bool dex_file_load(DEXFile* self, RDContext* ctx, RDReader* src,
         return false;
     }
 
-    if(!dex_file_validate_checksum(self, src))
+    // NULL: the DEX is the context's input (standalone .dex)
+    RDReader* r = src ? src : rd_get_input_reader(ctx);
+
+    if(!dex_file_validate_checksum(self, r))
         RD_LOG_WARN("DEX checksum mismatch (file may be packed or patched)");
 
-    if(!dex_file_validate_signature(self, src))
+    if(!dex_file_validate_signature(self, r))
         RD_LOG_WARN("DEX signature mismatch (file may be packed or patched)");
 
     DEXMap map;
-    if(!dex_read_map(src, self, &map)) return false;
-    if(!dex_map_segments(ctx, self, &map)) return false;
+    if(!dex_read_map(r, self, &map)) return false;
+    if(!dex_map_segments(ctx, self, &map, src)) return false;
 
     // from here on the address space is the source of truth
-    RDReader* r = rd_get_reader(ctx);
     dex_type_sections(ctx, r, self, &map);
 
     rd_library_type(ctx, 0, "DEX_HEADER", 0, RD_TYPE_NONE);
@@ -142,4 +144,18 @@ bool dex_file_load(DEXFile* self, RDContext* ctx, RDReader* src,
     _dex_name_fields(ctx, r, self);
 
     return true;
+}
+
+void dex_file_get_options(RDLoaderOptionBuilder* b) {
+    // clang-format off
+    rd_loader_options_set_group(b, "Framework");
+    rd_loader_options_add_bool(b, "dex_skip_android", "Skip android.*", NULL, true);
+    rd_loader_options_add_bool(b, "dex_skip_java", "Skip java.* and javax.*", NULL, true);
+ 
+    rd_loader_options_set_group(b, "Bundled libraries");
+    rd_loader_options_add_bool(b, "dex_skip_support", "Skip android.support.*", NULL, true);
+    rd_loader_options_add_bool(b, "dex_skip_androidx", "Skip androidx.*", NULL, true);
+    rd_loader_options_add_bool(b, "dex_skip_google", "Skip com.google.*", NULL, true);
+    rd_loader_options_add_bool(b, "dex_skip_kotlin", "Skip kotlin.*", NULL, true);
+    // clang-format on
 }

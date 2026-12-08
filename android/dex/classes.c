@@ -12,13 +12,13 @@ typedef struct DEXSkipRule {
 } DEXSkipRule;
 
 static const DEXSkipRule DEX_SKIP_RULES[] = {
-    {"skip_support", "Landroid/support/"},
-    {"skip_android", "Landroid/"},
-    {"skip_androidx", "Landroidx/"},
-    {"skip_google", "Lcom/google/"},
-    {"skip_java", "Ljava/"},
-    {"skip_java", "Ljavax/"},
-    {"skip_kotlin", "Lkotlin/"},
+    {"dex_skip_support", "Landroid/support/"},
+    {"dex_skip_android", "Landroid/"},
+    {"dex_skip_androidx", "Landroidx/"},
+    {"dex_skip_google", "Lcom/google/"},
+    {"dex_skip_java", "Ljava/"},
+    {"dex_skip_java", "Ljavax/"},
+    {"dex_skip_kotlin", "Lkotlin/"},
     {NULL, NULL},
 };
 
