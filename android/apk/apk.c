@@ -1,6 +1,7 @@
 #include "apk.h"
-#include "dex/file.h"
-#include "dex/load.h"
+#include "dex/emitter/emitter.h"
+#include "dex/parser/parser.h"
+#include <inttypes.h>
 #include <string.h>
 
 static const char* _apk_dex_name(usize i) { // 0-based slot index
@@ -68,7 +69,8 @@ static usize _apk_collect(RDZip* zip, RDZipEntry* slots, usize count) {
 }
 
 static bool _apk_load_dex(RDZip* zip, RDContext* ctx, RDZipEntry e,
-                          RDScratchBuffer* buf, RDAddress base) {
+                          RDScratchBuffer* buf, RDAddress base, usize index,
+                          u32* size) {
     RDZipStat st;
     if(!rd_zip_stat(zip, e, &st)) return false;
 
@@ -84,12 +86,23 @@ static bool _apk_load_dex(RDZip* zip, RDContext* ctx, RDZipEntry e,
     RDReader* r = rd_reader_open_scratch(buf);
     if(!r) return false;
 
-    DEXFile dex = {0};
-    ok = dex_file_open(&dex, r) &&
-         dex.header.file_size <= rd_scratch_length(buf) &&
-         dex_file_load(&dex, ctx, r, base);
+    DEXParser* p = dex_parser_open(r);
+    ok = p != NULL;
 
-    dex_file_close(&dex);
+    if(ok) {
+        if(p->header.file_size > rd_scratch_length(buf)) {
+            RD_LOG_FAIL("'%s': file_size %" PRIu32 " exceeds its length",
+                        _apk_dex_name(index), p->header.file_size);
+            ok = false;
+        }
+        else {
+            ok = dex_emit(ctx, p, base, index);
+            if(ok) *size = p->header.file_size;
+        }
+
+        dex_parser_close(p);
+    }
+
     rd_reader_close(r); // before buf is refilled by the next extract
     return ok;
 }
@@ -120,16 +133,14 @@ static bool apk_load(RDLoader* ldr, RDContext* ctx) {
     usize n = slots ? _apk_collect(zip, slots, count) : 0;
 
     RDScratchBuffer* buf = rd_scratch_create();
+    RDAddress base = 0;
     usize loaded = 0;
 
     for(usize i = 0; i < n; i++) {
-        if(i) { // until the emitters support base != 0
-            RD_LOG_WARN("'%s' skipped: multidex not supported yet",
-                        _apk_dex_name(i));
-            continue;
-        }
+        u32 size;
+        if(!_apk_load_dex(zip, ctx, slots[i], buf, base, i, &size)) break;
 
-        if(!_apk_load_dex(zip, ctx, slots[i], buf, 0)) break;
+        base = rd_align_up(base + size, 0x1000);
         loaded++;
     }
 
@@ -151,7 +162,7 @@ static const char* apk_get_processor(const RDLoader* ldr) {
 
 static void apk_get_options(RDLoader* ldr, RDLoaderOptionBuilder* b) {
     RD_UNUSED(ldr);
-    dex_file_get_options(b);
+    dex_emit_get_options(b);
 }
 
 const RDLoaderPlugin APK = {

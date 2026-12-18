@@ -1,36 +1,55 @@
 #include "dex.h"
-#include "dex/file.h"
-#include "dex/load.h"
+#include "dex/emitter/emitter.h"
+#include "dex/parser/parser.h"
 #include <inttypes.h>
 
-static bool dex_parse(RDLoader* ldr, const RDParseRequest* req) {
-    DEXFile* dex = (DEXFile*)ldr;
-    if(!dex_file_open(dex, req->input)) return false;
+typedef struct DEXLoader {
+    u32 version;
+} DEXLoader;
 
-    u64 avail = rd_reader_get_length(req->input) - dex->origin;
+// the parser borrows 'r': it is opened and closed within each callback
+static DEXParser* _dex_open(RDReader* r) {
+    rd_reader_seek(r, 0);
 
-    if(dex->header.file_size > avail) {
+    DEXParser* p = dex_parser_open(r);
+    if(!p) return NULL;
+
+    u64 avail = rd_reader_get_length(r) - p->origin;
+
+    if(p->header.file_size > avail) {
         RD_LOG_FAIL("file_size %" PRIu32 " exceeds input length %" PRIu64,
-                    dex->header.file_size, avail);
-        dex_file_close(dex);
-        return false;
+                    p->header.file_size, avail);
+        dex_parser_close(p);
+        return NULL;
     }
 
+    return p;
+}
+
+static bool dex_parse(RDLoader* ldr, const RDParseRequest* req) {
+    DEXParser* p = _dex_open(req->input);
+    if(!p) return false;
+
+    ((DEXLoader*)ldr)->version = p->version;
+    dex_parser_close(p);
     return true;
 }
 
 static bool dex_load(RDLoader* ldr, RDContext* ctx) {
-    rd_kb_load(ctx, "platform/android/dex");
-    return dex_file_load((DEXFile*)ldr, ctx, NULL, 0);
-}
+    RD_UNUSED(ldr);
 
-static void dex_destroy(RDLoader* ldr) {
-    DEXFile* dex = (DEXFile*)ldr;
-    dex_file_close(dex);
+    DEXParser* p = _dex_open(rd_get_input_reader(ctx));
+    if(!p) return false;
+
+    rd_kb_load(ctx, "platform/android/dex");
+    bool ok = dex_emit(ctx, p, 0, 0);
+
+    dex_parser_close(p);
+    return ok;
 }
 
 static const char* dex_get_name(const RDLoader* ldr) {
-    const DEXFile* dex = (const DEXFile*)ldr;
+    const DEXLoader* dex = (const DEXLoader*)ldr;
     return rd_format("Dalvik Executable Version %03" PRIu32, dex->version);
 }
 
@@ -41,13 +60,12 @@ static const char* dex_get_processor(const RDLoader* ldr) {
 
 static void dex_get_options(RDLoader* ldr, RDLoaderOptionBuilder* b) {
     RD_UNUSED(ldr);
-    dex_file_get_options(b);
+    dex_emit_get_options(b);
 }
 
 const RDLoaderPlugin DEX = {
     .id = "android_dex",
-    .instance_size = sizeof(DEXFile),
-    .destroy = dex_destroy,
+    .instance_size = sizeof(DEXLoader),
     .parse = dex_parse,
     .load = dex_load,
     .get_name = dex_get_name,

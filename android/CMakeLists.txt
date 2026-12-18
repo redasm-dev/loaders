@@ -14,15 +14,16 @@ target_sources(${PROJECT_NAME}
         dalvik/dalvik.c
         dalvik/formats.c
         dalvik/opcodes.c
-        dex/classes.c
+        dex/emitter/code.c
+        dex/emitter/emitter.c
+        dex/emitter/names.c
+        dex/emitter/sections.c
+        dex/parser/code.c
+        dex/parser/format.c
+        dex/parser/mutf8.c
+        dex/parser/parser.c
+        dex/parser/strings.c
         dex/dex.c
-        dex/file.c
-        dex/format.c
-        dex/load.c
-        dex/map.c
-        dex/mutf8.c
-        dex/sections.c
-        dex/strings.c
         module.c
 )
 

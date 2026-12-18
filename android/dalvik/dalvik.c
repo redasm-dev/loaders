@@ -1,29 +1,10 @@
 #include "dalvik.h"
 #include "dalvik/formats.h"
 #include "dalvik/opcodes.h"
-#include "dex/map.h"
+#include <inttypes.h>
 #include <stdio.h>
 
 #define DALVIK_MAX_REG 0xFFFF
-
-static void _dalvik_read_map(RDContext* ctx, Dalvik* dalvik) {
-    DEXMap map;
-    if(!dex_read_map(rd_get_reader(ctx), &dalvik->file, &map)) return;
-
-    const DEXMapItem* it = dex_map_find(&map, DEX_TYPE_CALL_SITE_ID_ITEM);
-
-    if(it) {
-        dalvik->call_site_ids_off = it->offset;
-        dalvik->call_site_ids_size = it->size;
-    }
-
-    it = dex_map_find(&map, DEX_TYPE_METHOD_HANDLE_ITEM);
-
-    if(it) {
-        dalvik->method_handles_off = it->offset;
-        dalvik->method_handles_size = it->size;
-    }
-}
 
 static void _dalvik_fill_array_data(RDContext* ctx, RDAddress payload) {
     u16 ident, element_width;
@@ -79,28 +60,75 @@ static void _dalvik_switch_payload(RDContext* ctx, const RDInstruction* instr,
     }
 }
 
-static void dalvik_setup(RDContext* ctx, RDProcessor* p) {
-    rd_kb_load(ctx, "platform/android/dalvik");
+static DalvikDex* _dalvik_open_dex(RDContext* ctx, RDAddress base) {
+    DalvikDex* d = rd_alloc0(1, sizeof(*d));
+    d->base = base;
 
-    Dalvik* dalvik = (Dalvik*)p;
-
+    // the parser reads the context's memory, never the input
     RDReader* r = rd_get_reader(ctx);
-    rd_reader_seek(r, 0);
+    rd_reader_save(r);
+    rd_reader_seek(r, base);
 
-    dalvik->is_valid =
-        !rd_reader_has_error(r) && dex_file_open(&dalvik->file, r);
+    if(!rd_reader_has_error(r)) d->parser = dex_parser_open(r);
 
-    if(dalvik->is_valid) _dalvik_read_map(ctx, dalvik);
+    rd_reader_clear_error(r);
+    rd_reader_restore(r);
+
+    if(!d->parser) RD_LOG_WARN("no valid DEX at %" PRIx64, (u64)base);
+    return d;
+}
+
+static const DalvikDex* _dalvik_get_dex(RDContext* ctx, Dalvik* dalvik,
+                                        RDAddress address) {
+    // set by the loader for every DEX; a project without it has one, at 0
+    RDRegValue base = 0;
+    rd_get_sregval(ctx, address, "dex", &base);
+
+    if(dalvik->current && dalvik->current->base == base) return dalvik->current;
+
+    for(usize i = 0; i < dalvik->count; i++) {
+        if(dalvik->dex[i]->base == base) return dalvik->dex[i];
+    }
+
+    if(dalvik->count == dalvik->capacity) {
+        usize cap = dalvik->capacity ? dalvik->capacity * 2 : 4;
+        DalvikDex** dex = (DalvikDex**)rd_alloc0(cap, sizeof(*dex));
+
+        for(usize i = 0; i < dalvik->count; i++)
+            dex[i] = dalvik->dex[i];
+
+        rd_free((void*)dalvik->dex);
+        dalvik->dex = dex;
+        dalvik->capacity = cap;
+    }
+
+    DalvikDex* d = _dalvik_open_dex(ctx, base);
+    dalvik->dex[dalvik->count++] = d;
+    return d;
+}
+
+static void dalvik_setup(RDContext* ctx, RDProcessor* p) {
+    RD_UNUSED(p);
+    rd_kb_load(ctx, "platform/android/dalvik");
 }
 
 static void dalvik_destroy(RDProcessor* p) {
     Dalvik* dalvik = (Dalvik*)p;
-    dex_file_close(&dalvik->file);
+
+    for(usize i = 0; i < dalvik->count; i++) {
+        dex_parser_close(dalvik->dex[i]->parser);
+        rd_free(dalvik->dex[i]);
+    }
+
+    rd_free((void*)dalvik->dex);
 }
 
 static void dalvik_decode(RDContext* ctx, RDInstruction* instr,
                           RDProcessor* p) {
     Dalvik* dalvik = (Dalvik*)p;
+
+    // index operands resolve against this instruction's own DEX
+    dalvik->current = _dalvik_get_dex(ctx, dalvik, instr->address);
 
     u16 unit0;
     if(!rd_read_le16(ctx, instr->address, &unit0)) return;
@@ -261,7 +289,6 @@ static bool dalvik_render_operand(RDRenderer* r, const RDInstruction* instr,
                                   int idx, RDProcessor* p) {
     RD_UNUSED(p);
 
-    RDContext* ctx = rd_renderer_get_context(r);
     const RDOperand* op = &instr->operands[idx];
 
     switch(op->kind) {

@@ -1,82 +1,49 @@
 #include "formats.h"
 
-static bool _dalvik_index_to_address(const RDContext* ctx, const Dalvik* dalvik,
-                                     u8 kind, u32 idx, RDAddress* addr) {
-    if(!dalvik->is_valid) return false;
+static bool _dalvik_index_to_address(const Dalvik* dalvik, u8 kind, u32 idx,
+                                     RDAddress* addr) {
+    const DalvikDex* d = dalvik->current;
+    if(!d || !d->parser) return false;
 
-    const DEXHeader* h = &dalvik->file.header;
+    DEXParser* p = d->parser;
 
     if(kind == DALVIK_IDX_STRING) {
-        if(idx >= h->string_ids_size) return false;
+        DEXStringData sd;
+        if(!dex_parser_get_string_data(p, idx, &sd)) return false;
 
-        u32 dataoff;
-        if(!rd_read_le32(ctx,
-                         h->string_ids_off + ((u64)idx * DEX_STRING_ID_SIZE),
-                         &dataoff))
-            return false;
-
-        RDULeb128 len;
-        if(!rd_read_uleb128(ctx, dataoff, &len)) return false;
-
-        *addr = dataoff + len.length;
+        *addr = d->base + sd.text_off;
         return true;
     }
 
-    u32 off, size, stride;
+    DEXIdKind k;
 
     switch(kind) {
-        case DALVIK_IDX_TYPE:
-            off = h->type_ids_off;
-            size = h->type_ids_size;
-            stride = DEX_TYPE_ID_SIZE;
-            break;
-
-        case DALVIK_IDX_PROTO:
-            off = h->proto_ids_off;
-            size = h->proto_ids_size;
-            stride = DEX_PROTO_ID_SIZE;
-            break;
-
-        case DALVIK_IDX_FIELD:
-            off = h->field_ids_off;
-            size = h->field_ids_size;
-            stride = DEX_FIELD_ID_SIZE;
-            break;
+        case DALVIK_IDX_TYPE: k = DEX_ID_TYPE; break;
+        case DALVIK_IDX_PROTO: k = DEX_ID_PROTO; break;
+        case DALVIK_IDX_FIELD: k = DEX_ID_FIELD; break;
 
         case DALVIK_IDX_METHOD:
         case DALVIK_IDX_METHOD_PROTO: // 45cc/4rcc: BBBB is the method index
-            off = h->method_ids_off;
-            size = h->method_ids_size;
-            stride = DEX_METHOD_ID_SIZE;
+            k = DEX_ID_METHOD;
             break;
 
-        case DALVIK_IDX_CALL_SITE:
-            off = dalvik->call_site_ids_off;
-            size = dalvik->call_site_ids_size;
-            stride = DEX_CALL_SITE_ID_SIZE;
-            break;
-
-        case DALVIK_IDX_METHOD_HANDLE:
-            off = dalvik->method_handles_off;
-            size = dalvik->method_handles_size;
-            stride = DEX_METHOD_HANDLE_SIZE;
-            break;
-
+        case DALVIK_IDX_CALL_SITE: k = DEX_ID_CALL_SITE; break;
+        case DALVIK_IDX_METHOD_HANDLE: k = DEX_ID_METHOD_HANDLE; break;
         default: return false;
     }
 
-    if(idx >= size) return false;
+    u32 off;
+    if(!dex_parser_get_id(p, k, idx, &off)) return false;
 
-    *addr = (RDAddress)off + ((u64)idx * stride);
+    *addr = d->base + off;
     return true;
 }
 
-static void _dalvik_set_index_operand(const RDContext* ctx,
-                                      const Dalvik* dalvik, RDOperand* op,
+static void _dalvik_set_index_operand(const Dalvik* dalvik, RDOperand* op,
                                       u8 kind, u32 idx) {
     RDAddress addr;
 
-    if(_dalvik_index_to_address(ctx, dalvik, kind, idx, &addr)) {
+    if(_dalvik_index_to_address(dalvik, kind, idx, &addr)) {
         op->kind = RD_OP_ADDR;
         op->addr = addr;
     }
@@ -223,7 +190,7 @@ bool dalvik_decode_21c(const RDContext* ctx, RDInstruction* instr,
     instr->operands[0].kind = RD_OP_REG;
     instr->operands[0].reg = (unit0 >> 8) & 0xFF;
 
-    _dalvik_set_index_operand(ctx, dalvik, &instr->operands[1],
+    _dalvik_set_index_operand(dalvik, &instr->operands[1],
                               info->index_kind, unit1);
 
     return true;
@@ -277,7 +244,7 @@ bool dalvik_decode_22c(const RDContext* ctx, RDInstruction* instr,
     instr->operands[1].kind = RD_OP_REG;
     instr->operands[1].reg = (unit0 >> 12) & 0xF;
 
-    _dalvik_set_index_operand(ctx, dalvik, &instr->operands[2],
+    _dalvik_set_index_operand(dalvik, &instr->operands[2],
                               info->index_kind, unit1);
     return true;
 }
@@ -388,7 +355,7 @@ bool dalvik_decode_31c(const RDContext* ctx, RDInstruction* instr,
     instr->operands[0].kind = RD_OP_REG;
     instr->operands[0].reg = (unit0 >> 8) & 0xFF;
 
-    _dalvik_set_index_operand(ctx, dalvik, &instr->operands[1],
+    _dalvik_set_index_operand(dalvik, &instr->operands[1],
                               info->index_kind, ((u32)unit2 << 16) | unit1);
     return true;
 }
@@ -469,7 +436,7 @@ bool dalvik_decode_35c(const RDContext* ctx, RDInstruction* instr,
     RDOperand* ref = &instr->operands[1];
     RDAddress addr;
 
-    if(_dalvik_index_to_address(ctx, dalvik, info->index_kind, unit1, &addr)) {
+    if(_dalvik_index_to_address(dalvik, info->index_kind, unit1, &addr)) {
         ref->kind = RD_OP_ADDR;
         ref->addr = addr;
     }
@@ -496,7 +463,7 @@ bool dalvik_decode_3rc(const RDContext* ctx, RDInstruction* instr,
     instr->operands[0].reg = unit2;
     instr->operands[0].count = (u8)((unit0 >> 8) & 0xFF);
 
-    _dalvik_set_index_operand(ctx, dalvik, &instr->operands[1],
+    _dalvik_set_index_operand(dalvik, &instr->operands[1],
                               info->index_kind, unit1);
     return true;
 }
@@ -521,10 +488,10 @@ bool dalvik_decode_45cc(const RDContext* ctx, RDInstruction* instr,
     instr->operands[0].count = a;
     instr->operands[0].cnst = (u64)unit2 | ((u64)((unit0 >> 8) & 0xF) << 16);
 
-    _dalvik_set_index_operand(ctx, dalvik, &instr->operands[1],
+    _dalvik_set_index_operand(dalvik, &instr->operands[1],
                               DALVIK_IDX_METHOD, unit1);
 
-    _dalvik_set_index_operand(ctx, dalvik, &instr->operands[2],
+    _dalvik_set_index_operand(dalvik, &instr->operands[2],
                               DALVIK_IDX_PROTO, unit3);
     return true;
 }
@@ -545,10 +512,10 @@ bool dalvik_decode_4rcc(const RDContext* ctx, RDInstruction* instr,
     instr->operands[0].reg = unit2;
     instr->operands[0].count = (u8)((unit0 >> 8) & 0xFF);
 
-    _dalvik_set_index_operand(ctx, dalvik, &instr->operands[1],
+    _dalvik_set_index_operand(dalvik, &instr->operands[1],
                               DALVIK_IDX_METHOD, unit1);
 
-    _dalvik_set_index_operand(ctx, dalvik, &instr->operands[2],
+    _dalvik_set_index_operand(dalvik, &instr->operands[2],
                               DALVIK_IDX_PROTO, unit3);
     return true;
 }
