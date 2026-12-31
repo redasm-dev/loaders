@@ -94,10 +94,8 @@ static bool _le_object_map_pages(RDReader* r, const LEFormat* le,
 
         switch(flags) {
             case LE_PAGE_PRELOAD: {
-                rd_map_input_n(ctx, offset, address, size);
-
+                rd_map_input_n(ctx, r, offset, address, size);
                 if(page_sz > size) rd_fill(ctx, address + size, page_sz - size);
-
                 break;
             }
 
@@ -130,10 +128,9 @@ void le_objectslice_destroy(LEObjectSlice* self) {
     self->length = 0;
 }
 
-bool le_segments_load(LEFormat* le, RDContext* ctx) {
+bool le_segments_load(LEFormat* le, RDContext* ctx, RDReader* r) {
     if(!le->header.objtab_off || !le->header.num_objects) return true;
 
-    RDReader* r = rd_get_input_reader(ctx);
     rd_reader_seek(r, le->base + le->header.objtab_off);
 
     u32 cursor = _le_unbound_base(le);

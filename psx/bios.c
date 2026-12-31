@@ -22,15 +22,15 @@
 #define PSX_BIOS_RAM_START 0x00000000
 #define PSX_BIOS_RAM_END 0x00200000
 
-static bool psxbios_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool psxbios_parse(RDLoader* ldr, const RDInput* input) {
     RD_UNUSED(ldr);
-    if(rd_reader_get_length(req->input) != PSX_BIOS_SIZE) return false;
+    if(rd_reader_get_length(input->reader) != PSX_BIOS_SIZE) return false;
 
-    return !rd_strnicmp(req->name, "scph", 4) ||
-           !rd_strnicmp(req->name, "dtl", 3);
+    return !rd_strnicmp(input->name, "scph", 4) ||
+           !rd_strnicmp(input->name, "dtl", 3);
 }
 
-static bool psxbios_load(RDLoader* ldr, RDContext* ctx) {
+static bool psxbios_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     RD_UNUSED(ldr);
 
     // RAM - BSS, kernel uses first 64KB, user code uses rest
@@ -42,7 +42,7 @@ static bool psxbios_load(RDLoader* ldr, RDContext* ctx) {
     if(!rd_map_segment(ctx, "KERNEL1", PSX_BIOS_KERNEL1, PSX_BIOS_KERNEL2,
                        RD_SP_RX))
         return false;
-    if(!rd_map_input_n(ctx, 0x00000, PSX_BIOS_KERNEL1,
+    if(!rd_map_input_n(ctx, input->reader, 0x00000, PSX_BIOS_KERNEL1,
                        PSX_BIOS_KERNEL2 - PSX_BIOS_KERNEL1))
         return false;
 
@@ -50,7 +50,7 @@ static bool psxbios_load(RDLoader* ldr, RDContext* ctx) {
     if(!rd_map_segment(ctx, "KERNEL2", PSX_BIOS_KERNEL2, PSX_BIOS_BOOTMENU,
                        RD_SP_RX))
         return false;
-    if(!rd_map_input_n(ctx, 0x10000, PSX_BIOS_KERNEL2,
+    if(!rd_map_input_n(ctx, input->reader, 0x10000, PSX_BIOS_KERNEL2,
                        PSX_BIOS_BOOTMENU - PSX_BIOS_KERNEL2))
         return false;
 
@@ -58,7 +58,7 @@ static bool psxbios_load(RDLoader* ldr, RDContext* ctx) {
     if(!rd_map_segment(ctx, "BOOTMENU", PSX_BIOS_BOOTMENU, PSX_BIOS_CHARACTERS,
                        RD_SP_RX))
         return false;
-    if(!rd_map_input_n(ctx, 0x18000, PSX_BIOS_BOOTMENU,
+    if(!rd_map_input_n(ctx, input->reader, 0x18000, PSX_BIOS_BOOTMENU,
                        PSX_BIOS_CHARACTERS - PSX_BIOS_BOOTMENU))
         return false;
 
@@ -66,7 +66,7 @@ static bool psxbios_load(RDLoader* ldr, RDContext* ctx) {
     if(!rd_map_segment(ctx, "CHARACTERS", PSX_BIOS_CHARACTERS,
                        PSX_BIOS_BASE + PSX_BIOS_SIZE, RD_SP_R))
         return false;
-    if(!rd_map_input_n(ctx, 0x64000, PSX_BIOS_CHARACTERS,
+    if(!rd_map_input_n(ctx, input->reader, 0x64000, PSX_BIOS_CHARACTERS,
                        PSX_BIOS_SIZE - 0x64000))
         return false;
 

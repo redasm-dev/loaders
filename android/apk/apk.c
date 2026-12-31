@@ -107,12 +107,12 @@ static bool _apk_load_dex(RDZip* zip, RDContext* ctx, RDZipEntry e,
     return ok;
 }
 
-static bool apk_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool apk_parse(RDLoader* ldr, const RDInput* input) {
     RD_UNUSED(ldr);
 
-    if(rd_stricmp(req->ext, "APK")) return false;
+    if(rd_stricmp(input->ext, "APK")) return false;
 
-    RDZip* zip = rd_zip_open(req->input);
+    RDZip* zip = rd_zip_open(input->reader);
     if(!zip) return false;
 
     bool ok = rd_zip_find(zip, "classes.dex", NULL);
@@ -120,10 +120,10 @@ static bool apk_parse(RDLoader* ldr, const RDParseRequest* req) {
     return ok;
 }
 
-static bool apk_load(RDLoader* ldr, RDContext* ctx) {
+static bool apk_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     RD_UNUSED(ldr);
 
-    RDZip* zip = rd_zip_open(rd_get_input_reader(ctx));
+    RDZip* zip = rd_zip_open(input->reader);
     if(!zip) return false;
 
     rd_kb_load(ctx, "platform/android/dex");
@@ -160,7 +160,7 @@ static const char* apk_get_processor(const RDLoader* ldr) {
     return "android_dalvik";
 }
 
-static void apk_get_options(RDLoader* ldr, RDLoaderOptionBuilder* b) {
+static void apk_get_options(RDLoader* ldr, RDPluginOptionBuilder* b) {
     RD_UNUSED(ldr);
     dex_emit_get_options(b);
 }

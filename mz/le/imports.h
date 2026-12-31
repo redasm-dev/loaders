@@ -15,7 +15,8 @@ typedef struct LEImportSlice {
     usize length;
 } LEImportSlice;
 
-LEImportSlice le_importslice_create(const LEFormat* le, RDContext* ctx);
+LEImportSlice le_importslice_create(const LEFormat* le, RDContext* ctx,
+                                    RDReader* r);
 void le_importslice_destroy(LEImportSlice* self);
 RDAddress le_importslice_resolve(const LEImportSlice* self, RDContext* ctx,
                                  u16 mod_idx, const char* sym_name);

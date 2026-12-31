@@ -37,10 +37,10 @@ void sna_init_registers(RDContext* ctx, const SNAFormat* sna) {
     rd_set_regval(ctx, "sp", sna->header.sp);
 }
 
-bool sna_load_48k(RDContext* ctx, const SNAFormat* sna) {
+bool sna_load_48k(RDContext* ctx, RDReader* r, const SNAFormat* sna) {
     rd_map_segment(ctx, "ROM", 0x0000, 0x4000, RD_SP_R);
     rd_map_segment(ctx, "RAM", 0x4000, 0x10000, RD_SP_RWX);
-    rd_map_input_n(ctx, sna->ram_start, 0x4000, sna->ram_length);
+    rd_map_input_n(ctx, r, sna->ram_start, 0x4000, sna->ram_length);
     rd_library_name(ctx, sna->header.sp, "stack");
 
     u16 ep;

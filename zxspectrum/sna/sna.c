@@ -2,10 +2,10 @@
 #include "common.h"
 #include "sna_format.h"
 
-static bool sna_parse(RDLoader* ldr, const RDParseRequest* req) {
-    if(rd_stricmp(req->ext, "sna") != 0) return false;
+static bool sna_parse(RDLoader* ldr, const RDInput* input) {
+    if(rd_stricmp(input->ext, "sna") != 0) return false;
 
-    usize len = rd_reader_get_length(req->input);
+    usize len = rd_reader_get_length(input->reader);
 
     switch(len) {
         case SNA_48K_SNAPSHOT:
@@ -16,7 +16,7 @@ static bool sna_parse(RDLoader* ldr, const RDParseRequest* req) {
     }
 
     SNAFormat* sna = (SNAFormat*)ldr;
-    if(!sna_read_header(req->input, &sna->header)) return false;
+    if(!sna_read_header(input->reader, &sna->header)) return false;
     if(sna->header.int_flag & ~0x04) return false;
     if(sna->header.int_mode > 2) return false;
 
@@ -25,20 +25,19 @@ static bool sna_parse(RDLoader* ldr, const RDParseRequest* req) {
         return false;
 
     sna->length = len;
-    sna->ram_start = rd_reader_tell(req->input);
-    sna->ram_length = len - rd_reader_tell(req->input);
+    sna->ram_start = rd_reader_tell(input->reader);
+    sna->ram_length = len - rd_reader_tell(input->reader);
     return true;
 }
 
-static bool sna_load(RDLoader* ldr, RDContext* ctx) {
+static bool sna_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     zx_setup_string_terminators(ctx);
 
     SNAFormat* sna = (SNAFormat*)ldr;
-    RDReader* r = rd_get_input_reader(ctx);
     sna_init_registers(ctx, sna);
 
     switch(sna->length) {
-        case SNA_48K_SNAPSHOT: return sna_load_48k(ctx, sna);
+        case SNA_48K_SNAPSHOT: return sna_load_48k(ctx, input->reader, sna);
         // case SNA_128K_SNAPSHOT: break;
         // case SNA_128K_EXT_SNAPSHOT: break;
         default: break;

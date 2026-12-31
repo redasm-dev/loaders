@@ -43,9 +43,7 @@ static const char* _elf_sym_name(RDReader* r, const ELFShdr* strtab,
     return rd_reader_read_str(r, NULL);
 }
 
-static void _elf_load_sections(ELFFormat* elf, RDContext* ctx) {
-    RDReader* r = rd_get_input_reader(ctx);
-
+static void _elf_load_sections(ELFFormat* elf, RDContext* ctx, RDReader* r) {
     for(u16 i = 0; i < elf->ehdr.e_shnum; i++) {
         ELFShdr shdr;
         if(!elf_read_shdr(elf, r, i, &shdr)) continue;
@@ -61,13 +59,11 @@ static void _elf_load_sections(ELFFormat* elf, RDContext* ctx) {
             continue;
 
         if(shdr.sh_type != ELF_SHT_NOBITS && shdr.sh_offset && shdr.sh_size)
-            rd_map_input_n(ctx, shdr.sh_offset, shdr.sh_addr, shdr.sh_size);
+            rd_map_input_n(ctx, r, shdr.sh_offset, shdr.sh_addr, shdr.sh_size);
     }
 }
 
-static void _elf_load_program(ELFFormat* elf, RDContext* ctx) {
-    RDReader* r = rd_get_input_reader(ctx);
-
+static void _elf_load_program(ELFFormat* elf, RDContext* ctx, RDReader* r) {
     for(u16 i = 0; i < elf->ehdr.e_phnum; i++) {
         ELFPhdr phdr;
         if(!elf_read_phdr(elf, r, i, &phdr)) continue;
@@ -82,7 +78,7 @@ static void _elf_load_program(ELFFormat* elf, RDContext* ctx) {
 
         // p_filesz <= p_memsz always BSS tail has no file backing
         if(phdr.p_filesz > 0) {
-            rd_map_input_n(ctx, phdr.p_offset, phdr.p_vaddr,
+            rd_map_input_n(ctx, r, phdr.p_offset, phdr.p_vaddr,
                            phdr.p_filesz < phdr.p_memsz ? phdr.p_filesz
                                                         : phdr.p_memsz);
         }
@@ -203,9 +199,7 @@ static void _elf_read_relocs(ELFFormat* elf, RDContext* ctx, RDReader* r,
     }
 }
 
-static void _elf_load_symbols(ELFFormat* elf, RDContext* ctx) {
-    RDReader* r = rd_get_input_reader(ctx);
-
+static void _elf_load_symbols(ELFFormat* elf, RDContext* ctx, RDReader* r) {
     for(u16 i = 0; i < elf->ehdr.e_shnum; i++) {
         ELFShdr shdr;
         if(!elf_read_shdr(elf, r, i, &shdr)) continue;
@@ -222,10 +216,10 @@ static void _elf_load_symbols(ELFFormat* elf, RDContext* ctx) {
     }
 }
 
-static bool elf_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool elf_parse(RDLoader* ldr, const RDInput* input) {
     ELFFormat* elf = (ELFFormat*)ldr;
-    rd_reader_read_exact(req->input, &elf->ident, sizeof(elf->ident));
-    if(rd_reader_has_error(req->input)) return false;
+    rd_reader_read_exact(input->reader, &elf->ident, sizeof(elf->ident));
+    if(rd_reader_has_error(input->reader)) return false;
 
     if(elf->ident.ei_magic[0] != ELF_MAG0 ||
        elf->ident.ei_magic[1] != ELF_MAG1 ||
@@ -240,27 +234,27 @@ static bool elf_parse(RDLoader* ldr, const RDParseRequest* req) {
     if(elf->ident.ei_data != ELF_DATA2LSB && elf->ident.ei_data != ELF_DATA2MSB)
         return false;
 
-    if(!elf_read_ehdr(elf, req->input)) return false;
+    if(!elf_read_ehdr(elf, input->reader)) return false;
 
     if(elf->ehdr.e_shstrndx && elf->ehdr.e_shstrndx < elf->ehdr.e_shnum) {
-        return elf_read_shdr(elf, req->input, elf->ehdr.e_shstrndx,
+        return elf_read_shdr(elf, input->reader, elf->ehdr.e_shstrndx,
                              &elf->shstrtab);
     }
 
     return true;
 }
 
-static bool elf_load(RDLoader* ldr, RDContext* ctx) {
+static bool elf_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     ELFFormat* elf = (ELFFormat*)ldr;
 
     if(elf->ehdr.e_shnum > 0 && elf->ehdr.e_shstrndx < elf->ehdr.e_shnum)
-        _elf_load_sections(elf, ctx);
+        _elf_load_sections(elf, ctx, input->reader);
     else if(elf->ehdr.e_phnum > 0)
-        _elf_load_program(elf, ctx);
+        _elf_load_program(elf, ctx, input->reader);
     else
         return false;
 
-    _elf_load_symbols(elf, ctx);
+    _elf_load_symbols(elf, ctx, input->reader);
 
     // set entry point: only meaningful for ET_EXEC and ET_DYN
     if(elf->ehdr.e_type == ELF_ET_EXEC ||

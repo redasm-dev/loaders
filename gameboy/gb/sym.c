@@ -125,7 +125,7 @@ static void _gb_sym_parse_line(RDContext* ctx, const char* line, usize n,
 
 void gb_sym_load(RDContext* ctx) {
     RDScratchBuffer* buf = rd_scratch_create();
-    rd_scratch_puts(buf, rd_path_stem(rd_get_file_name(ctx)));
+    rd_scratch_puts(buf, rd_path_stem(rd_get_input_name(ctx)));
     rd_scratch_puts(buf, ".sym");
 
     const char* sympath =

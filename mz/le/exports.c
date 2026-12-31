@@ -131,9 +131,7 @@ static void _le_read_name_table(const LEFormat* le, RDReader* r, u64 table_off,
     }
 }
 
-void le_exports_read(const LEFormat* le, RDContext* ctx) {
-    RDReader* r = rd_get_input_reader(ctx);
-
+void le_exports_read(const LEFormat* le, RDContext* ctx, RDReader* r) {
     // Resident name table: offset relative to LE header base
     _le_read_name_table(le, r, (u64)le->base + le->header.resname_off, ctx);
 
@@ -142,7 +140,6 @@ void le_exports_read(const LEFormat* le, RDContext* ctx) {
         _le_read_name_table(le, r, (u64)le->header.nonres_off, ctx);
 }
 
-RDAddress le_exports_entry(const LEFormat* le, u16 ordinal, RDContext* ctx) {
-    RDReader* r = rd_get_input_reader(ctx);
+RDAddress le_exports_entry(const LEFormat* le, u16 ordinal, RDReader* r) {
     return _le_entry_address(le, r, ordinal);
 }

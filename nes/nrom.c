@@ -7,11 +7,11 @@
 #define NROM_CPU_END 0x10000    // exclusive, covers up to $FFFF
 #define NROM_BANK_SIZE 0x4000UL // 16KB
 
-static bool nrom_parse(RDLoader* ldr, const RDParseRequest* req) {
-    if(rd_stricmp(req->ext, "nes") != 0) return false;
+static bool nrom_parse(RDLoader* ldr, const RDInput* input) {
+    if(rd_stricmp(input->ext, "nes") != 0) return false;
 
     INesHeader* hdr = (INesHeader*)ldr;
-    if(!ines_parse_header(req->input, hdr)) return false;
+    if(!ines_parse_header(input->reader, hdr)) return false;
 
     if(hdr->mapper != 0) {
         RD_LOG_WARN("mapper #%" PRId16 " not supported yet", hdr->mapper);
@@ -21,21 +21,23 @@ static bool nrom_parse(RDLoader* ldr, const RDParseRequest* req) {
     return true;
 }
 
-static bool nrom_load(RDLoader* ldr, RDContext* ctx) {
+static bool nrom_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     INesHeader* hdr = (INesHeader*)ldr;
     rd_map_segment(ctx, "PRG", NROM_CPU_BASE, NROM_CPU_END, RD_SP_RX);
     nes_map_memory(ctx);
 
     if(hdr->prg_size >= NROM_BANK_SIZE * 2) {
         // NROM-256: full 32KB PRG, no mirroring needed.
-        rd_map_input_n(ctx, hdr->prg_offset, NROM_CPU_BASE, NROM_BANK_SIZE * 2);
+        rd_map_input_n(ctx, input->reader, hdr->prg_offset, NROM_CPU_BASE,
+                       NROM_BANK_SIZE * 2);
     }
     else {
         // NROM-128: only 16KB PRG.
         // Real hardware mirrors it into both $8000-$FFFF and $C000-$FFFF
-        rd_map_input_n(ctx, hdr->prg_offset, NROM_CPU_BASE, NROM_BANK_SIZE);
-        rd_map_input_n(ctx, hdr->prg_offset, NROM_CPU_BASE + NROM_BANK_SIZE,
+        rd_map_input_n(ctx, input->reader, hdr->prg_offset, NROM_CPU_BASE,
                        NROM_BANK_SIZE);
+        rd_map_input_n(ctx, input->reader, hdr->prg_offset,
+                       NROM_CPU_BASE + NROM_BANK_SIZE, NROM_BANK_SIZE);
     }
 
     // CHR-ROM lives on the PPU bus, not the CPU's: there is no 6502

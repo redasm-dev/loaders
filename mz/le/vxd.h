@@ -29,4 +29,4 @@ typedef struct VxDDescBlock {
 } VxDDescBlock;
 
 bool le_is_vxd(const LEFormat* le);
-void le_load_vxd(const LEFormat* le, RDContext* ctx);
+void le_load_vxd(const LEFormat* le, RDContext* ctx, RDReader* r);

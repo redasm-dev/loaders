@@ -5,22 +5,21 @@
 #define COM_SEG_START 0x0100
 #define COM_SEG_END 0x10000
 
-static bool com_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool com_parse(RDLoader* ldr, const RDInput* input) {
     RD_UNUSED(ldr);
-    if(rd_reader_expect_le16(req->input, MZ_DOS_SIGNATURE)) return false;
+    if(rd_reader_expect_le16(input->reader, MZ_DOS_SIGNATURE)) return false;
 
-    return !rd_stricmp(req->ext, "COM") &&
-           rd_reader_get_length(req->input) <= 0xff00;
+    return !rd_stricmp(input->ext, "COM") &&
+           rd_reader_get_length(input->reader) <= 0xff00;
 }
 
-static bool com_load(RDLoader* ldr, RDContext* ctx) {
+static bool com_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     RD_UNUSED(ldr);
 
-    RDReader* r = rd_get_input_reader(ctx);
-    usize len = rd_reader_get_length(r);
+    usize len = rd_reader_get_length(input->reader);
 
     rd_map_segment(ctx, "MEM", COM_SEG_START, COM_SEG_END, RD_SP_RWX);
-    rd_map_input_n(ctx, 0, COM_SEG_START, len);
+    rd_map_input_n(ctx, input->reader, 0, COM_SEG_START, len);
     rd_set_entry_point(ctx, COM_SEG_START, NULL);
     return true;
 }

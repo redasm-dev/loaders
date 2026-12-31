@@ -1,6 +1,6 @@
 #include "entries.h"
 
-NEEntrySlice ne_entryslice_create(NEFormat* ne, RDContext* ctx) {
+NEEntrySlice ne_entryslice_create(NEFormat* ne, RDReader* r) {
     const NEHeader* hdr = &ne->header;
 
     // Upper Bound: max entries = EntryTableLength / 3 (min entry size)
@@ -10,7 +10,6 @@ NEEntrySlice ne_entryslice_create(NEFormat* ne, RDContext* ctx) {
         .data = rd_alloc0(max_ordinals, sizeof(RDAddress)),
     };
 
-    RDReader* r = rd_get_input_reader(ctx);
     u32 et_base = ne->base + hdr->EntryTableOffset;
     u32 et_end = et_base + hdr->EntryTableLength;
     u32 pos = et_base;

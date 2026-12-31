@@ -81,14 +81,14 @@ static const char* xbe_get_processor(const RDLoader* ldr) {
     return "x86_32";
 }
 
-static bool xbe_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool xbe_parse(RDLoader* ldr, const RDInput* input) {
     XBEFormat* xbe = (XBEFormat*)ldr;
 
     u32 magic;
-    if(!rd_reader_peek_le32(req->input, &magic) || magic != XBE_MAGIC)
+    if(!rd_reader_peek_le32(input->reader, &magic) || magic != XBE_MAGIC)
         return false;
 
-    if(!xbe_read_header(req->input, &xbe->header)) return false;
+    if(!xbe_read_header(input->reader, &xbe->header)) return false;
 
     if(!xbe->header.ImageBase) return false;
     if(!xbe->header.SizeOfImage || xbe->header.SizeOfImage > 0x10000000U)
@@ -101,8 +101,8 @@ static bool xbe_parse(RDLoader* ldr, const RDParseRequest* req) {
         u32 off = xbe_va_to_off(xbe, xbe->header.CertificateAddress);
 
         if(off) {
-            rd_reader_seek(req->input, off);
-            xbe_read_certificate(req->input, &xbe->certificate);
+            rd_reader_seek(input->reader, off);
+            xbe_read_certificate(input->reader, &xbe->certificate);
         }
     }
 
@@ -111,24 +111,23 @@ static bool xbe_parse(RDLoader* ldr, const RDParseRequest* req) {
     return true;
 }
 
-static bool xbe_load(RDLoader* ldr, RDContext* ctx) {
+static bool xbe_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     XBEFormat* xbe = (XBEFormat*)ldr;
 
     u32 sh_off = xbe_va_to_off(xbe, xbe->header.SectionHeadersAddress);
     if(!sh_off) return false;
 
-    RDReader* r = rd_get_input_reader(ctx);
-    rd_reader_seek(r, sh_off);
+    rd_reader_seek(input->reader, sh_off);
 
     for(u32 i = 0; i < xbe->header.NumberOfSections; i++) {
         XBESectionHeader shdr;
-        if(!xbe_read_section(r, &shdr)) return false;
+        if(!xbe_read_section(input->reader, &shdr)) return false;
 
         if(!shdr.VirtualAddress || !shdr.VirtualSize) continue;
 
-        rd_reader_save(r);
-        const char* name = xbe_read_section_name(r, xbe, &shdr);
-        rd_reader_restore(r);
+        rd_reader_save(input->reader);
+        const char* name = xbe_read_section_name(input->reader, xbe, &shdr);
+        rd_reader_restore(input->reader);
 
         if(!rd_map_segment_n(ctx, name, shdr.VirtualAddress, shdr.VirtualSize,
                              xbe_segment_perm(&shdr)))
@@ -136,7 +135,7 @@ static bool xbe_load(RDLoader* ldr, RDContext* ctx) {
 
         if(!shdr.RawOffset || !shdr.RawSize) continue;
 
-        rd_map_input_n(ctx, shdr.RawOffset, shdr.VirtualAddress,
+        rd_map_input_n(ctx, input->reader, shdr.RawOffset, shdr.VirtualAddress,
                        shdr.RawSize < shdr.VirtualSize ? shdr.RawSize
                                                        : shdr.VirtualSize);
     }

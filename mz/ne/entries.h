@@ -7,5 +7,5 @@ typedef struct NEEntrySlice {
     u16 length;
 } NEEntrySlice;
 
-NEEntrySlice ne_entryslice_create(NEFormat* ne, RDContext* ctx);
+NEEntrySlice ne_entryslice_create(NEFormat* ne, RDReader* r);
 void ne_entryslice_destroy(NEEntrySlice* self);

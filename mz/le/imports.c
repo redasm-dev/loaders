@@ -4,7 +4,8 @@
 #define LE_IMPORT_SLOT(num_objects, mod_idx)                                   \
     ((RDAddress)((num_objects) + 1 + (mod_idx)) * LE_SEG_SLOT)
 
-LEImportSlice le_importslice_create(const LEFormat* le, RDContext* ctx) {
+LEImportSlice le_importslice_create(const LEFormat* le, RDContext* ctx,
+                                    RDReader* r) {
     u32 n = le->header.num_impmods;
     if(!n) return (LEImportSlice){0};
 
@@ -16,7 +17,6 @@ LEImportSlice le_importslice_create(const LEFormat* le, RDContext* ctx) {
 
     if(!n || !le->header.impmod_off) return s;
 
-    RDReader* r = rd_get_input_reader(ctx);
     rd_reader_seek(r, (u64)le->base + le->header.impmod_off);
 
     for(u32 i = 0; i < n; i++) {

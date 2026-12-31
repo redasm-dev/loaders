@@ -42,48 +42,47 @@ static void _ne_set_entry_point(NEFormat* ne, RDContext* ctx) {
     rd_library_sregval(ctx, entry, "cs", cs_base >> 4);
 }
 
-static bool ne_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool ne_parse(RDLoader* ldr, const RDInput* input) {
     NEFormat* ne = (NEFormat*)ldr;
-    if(!mz_read_dos_header(req->input, &ne->dosheader)) return false;
+    if(!mz_read_dos_header(input->reader, &ne->dosheader)) return false;
 
-    if(!mz_match_signature(req->input, &ne->dosheader, MZ_NE_SIGNATURE))
+    if(!mz_match_signature(input->reader, &ne->dosheader, MZ_NE_SIGNATURE))
         return false;
 
     ne->base = ne->dosheader.e_lfanew;
-    return ne_read_header(req->input, &ne->header);
+    return ne_read_header(input->reader, &ne->header);
 }
 
-static bool ne_load(RDLoader* ldr, RDContext* ctx) {
+static bool ne_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     NEFormat* ne = (NEFormat*)ldr;
     if(!ne->header.SegCount) return false;
 
     // 1. Map all segments into the synthetic flat address space
-    if(!ne_load_segments(ne, ctx)) return false;
+    if(!ne_load_segments(ne, ctx, input->reader)) return false;
 
     // 2. Build ordinal => address map from the entry table
-    NEEntrySlice entries = ne_entryslice_create(ne, ctx);
+    NEEntrySlice entries = ne_entryslice_create(ne, input->reader);
 
     // 3. Register exports from the resident names table
-    ne_load_exports(ne, ctx, &entries);
+    ne_load_exports(ne, ctx, input->reader, &entries);
 
     // 4. Build module name table and allocate synthetic import segments
-    NEModuleSlice modules = ne_moduleslice_create(ne, ctx);
+    NEModuleSlice modules = ne_moduleslice_create(ne, input->reader);
     ne_moduleslice_build_imports(&modules, ne, ctx);
 
     // 5. Process per-segment relocations (xrefs + import markers)
-    RDReader* r = rd_get_input_reader(ctx);
     u32 segtab_off = ne->base + ne->header.SegTableOffset;
     u32 sector_size = 1U << ne->header.FileAlnSzShftCnt;
 
     for(u16 i = 0; i < ne->header.SegCount; i++) {
-        rd_reader_seek(r, segtab_off + (i * sizeof(u16) * 4));
+        rd_reader_seek(input->reader, segtab_off + (i * sizeof(u16) * 4));
 
         u16 sector_base, seg_bytes, seg_flags, min_alloc;
-        rd_reader_read_le16(r, &sector_base);
-        rd_reader_read_le16(r, &seg_bytes);
-        rd_reader_read_le16(r, &seg_flags);
-        rd_reader_read_le16(r, &min_alloc);
-        if(rd_reader_has_error(r)) break;
+        rd_reader_read_le16(input->reader, &sector_base);
+        rd_reader_read_le16(input->reader, &seg_bytes);
+        rd_reader_read_le16(input->reader, &seg_flags);
+        rd_reader_read_le16(input->reader, &min_alloc);
+        if(rd_reader_has_error(input->reader)) break;
 
         if(!sector_base) continue; // no file data
         if(!(seg_flags & NE_SEGFLAG_HAS_RELOCS)) continue;
@@ -93,7 +92,8 @@ static bool ne_load(RDLoader* ldr, RDContext* ctx) {
         // sector_base * sector_size + 0x10000.
         u16 file_seg_bytes = seg_bytes ? seg_bytes : 0;
         u32 file_off = (u32)sector_base * sector_size;
-        ne_load_relocs(ne, ctx, file_off, i + 1, file_seg_bytes, &modules);
+        ne_load_relocs(ne, ctx, input->reader, file_off, i + 1, file_seg_bytes,
+                       &modules);
     }
 
     // 6. Set entry point and seed segment registers

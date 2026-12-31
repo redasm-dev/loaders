@@ -1,10 +1,9 @@
 #include "exports.h"
 
-void ne_load_exports(NEFormat* ne, RDContext* ctx,
+void ne_load_exports(NEFormat* ne, RDContext* ctx, RDReader* r,
                      const NEEntrySlice* entries) {
     if(!entries->length) return;
 
-    RDReader* r = rd_get_input_reader(ctx);
     u32 rnt_off = ne->base + ne->header.ResidNamesTableOffset;
     bool first = true;
 

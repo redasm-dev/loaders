@@ -53,10 +53,8 @@ static void _ne_patch_reloc(RDContext* ctx, u8 src_type, RDAddress from_addr,
     }
 }
 
-void ne_load_relocs(NEFormat* ne, RDContext* ctx, u32 file_off, u16 seg_idx,
-                    u16 seg_bytes, NEModuleSlice* modules) {
-    RDReader* r = rd_get_input_reader(ctx);
-
+void ne_load_relocs(NEFormat* ne, RDContext* ctx, RDReader* r, u32 file_off,
+                    u16 seg_idx, u16 seg_bytes, NEModuleSlice* modules) {
     // Relocation table immediately follows segment data
     u32 reloc_off = file_off + seg_bytes;
     rd_reader_seek(r, reloc_off);

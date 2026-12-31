@@ -5,34 +5,34 @@
 #include "le/objects.h"
 #include "le/vxd.h"
 
-static bool le_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool le_parse(RDLoader* ldr, const RDInput* input) {
     LEFormat* le = (LEFormat*)ldr;
-    if(!mz_read_dos_header(req->input, &le->dosheader)) return false;
+    if(!mz_read_dos_header(input->reader, &le->dosheader)) return false;
 
     bool is_le =
-        mz_match_signature(req->input, &le->dosheader, MZ_LE_SIGNATURE);
+        mz_match_signature(input->reader, &le->dosheader, MZ_LE_SIGNATURE);
     bool is_lx =
-        mz_match_signature(req->input, &le->dosheader, MZ_LX_SIGNATURE);
+        mz_match_signature(input->reader, &le->dosheader, MZ_LX_SIGNATURE);
 
     if(!is_le && !is_lx) return false;
 
     le->is_lx = is_lx;
     le->base = le->dosheader.e_lfanew;
-    return le_read_header(req->input, &le->header);
+    return le_read_header(input->reader, &le->header);
 }
 
-static bool le_load(RDLoader* ldr, RDContext* ctx) {
+static bool le_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     LEFormat* le = (LEFormat*)ldr;
     le->objects = le_objectslice_create(le);
-    le->imports = le_importslice_create(le, ctx);
+    le->imports = le_importslice_create(le, ctx, input->reader);
 
     le_report_module_type(le);
     le_report_cpu_type(le);
     le_report_os_type(le);
 
-    if(!le_segments_load(le, ctx)) return false;
+    if(!le_segments_load(le, ctx, input->reader)) return false;
 
-    le_exports_read(le, ctx);
+    le_exports_read(le, ctx, input->reader);
 
     if(le->header.eip_obj) {
         RDAddress eip = le_seg_address(le, le->header.eip_obj, le->header.eip);
@@ -44,7 +44,7 @@ static bool le_load(RDLoader* ldr, RDContext* ctx) {
         rd_auto_sregval(ctx, 0, "esp", esp);
     }
 
-    if(le_is_vxd(le)) le_load_vxd(le, ctx);
+    if(le_is_vxd(le)) le_load_vxd(le, ctx, input->reader);
 
     return true;
 }

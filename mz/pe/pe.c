@@ -13,39 +13,39 @@
 
 #define PE_OPT_WIDE_SCAN "wide_scan"
 
-static bool pe_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool pe_parse(RDLoader* ldr, const RDInput* input) {
     PEFormat* pe = (PEFormat*)ldr;
-    if(!mz_read_dos_header(req->input, &pe->dosheader)) return false;
+    if(!mz_read_dos_header(input->reader, &pe->dosheader)) return false;
 
-    if(!mz_match_signature(req->input, &pe->dosheader, MZ_NT_SIGNATURE))
+    if(!mz_match_signature(input->reader, &pe->dosheader, MZ_NT_SIGNATURE))
         return false;
 
-    rd_reader_read_le16(req->input, &pe->fileheader.Machine);
-    rd_reader_read_le16(req->input, &pe->fileheader.NumberOfSections);
-    rd_reader_read_le32(req->input, &pe->fileheader.TimeDateStamp);
-    rd_reader_read_le32(req->input, &pe->fileheader.PointerToSymbolTable);
-    rd_reader_read_le32(req->input, &pe->fileheader.NumberOfSymbols);
-    rd_reader_read_le16(req->input, &pe->fileheader.SizeOfOptionalHeader);
-    rd_reader_read_le16(req->input, &pe->fileheader.Characteristics);
-    if(rd_reader_has_error(req->input)) return false;
+    rd_reader_read_le16(input->reader, &pe->fileheader.Machine);
+    rd_reader_read_le16(input->reader, &pe->fileheader.NumberOfSections);
+    rd_reader_read_le32(input->reader, &pe->fileheader.TimeDateStamp);
+    rd_reader_read_le32(input->reader, &pe->fileheader.PointerToSymbolTable);
+    rd_reader_read_le32(input->reader, &pe->fileheader.NumberOfSymbols);
+    rd_reader_read_le16(input->reader, &pe->fileheader.SizeOfOptionalHeader);
+    rd_reader_read_le16(input->reader, &pe->fileheader.Characteristics);
+    if(rd_reader_has_error(input->reader)) return false;
 
-    rd_reader_read_le16(req->input, &pe->opt32.Magic);
-    rd_reader_read_byte(req->input, &pe->opt32.MajorLinkerVersion);
-    rd_reader_read_byte(req->input, &pe->opt32.MinorLinkerVersion);
-    rd_reader_read_le32(req->input, &pe->opt32.SizeOfCode);
-    rd_reader_read_le32(req->input, &pe->opt32.SizeOfInitializedData);
-    rd_reader_read_le32(req->input, &pe->opt32.SizeOfUninitializedData);
-    rd_reader_read_le32(req->input, &pe->opt32.AddressOfEntryPoint);
-    rd_reader_read_le32(req->input, &pe->opt32.BaseOfCode);
+    rd_reader_read_le16(input->reader, &pe->opt32.Magic);
+    rd_reader_read_byte(input->reader, &pe->opt32.MajorLinkerVersion);
+    rd_reader_read_byte(input->reader, &pe->opt32.MinorLinkerVersion);
+    rd_reader_read_le32(input->reader, &pe->opt32.SizeOfCode);
+    rd_reader_read_le32(input->reader, &pe->opt32.SizeOfInitializedData);
+    rd_reader_read_le32(input->reader, &pe->opt32.SizeOfUninitializedData);
+    rd_reader_read_le32(input->reader, &pe->opt32.AddressOfEntryPoint);
+    rd_reader_read_le32(input->reader, &pe->opt32.BaseOfCode);
 
     if(pe->opt32.Magic == PE_NT_OPTIONAL_HDR32_MAGIC) {
-        rd_reader_read_le32(req->input, &pe->opt32.BaseOfData);
-        rd_reader_read_le32(req->input, &pe->opt32.ImageBase);
+        rd_reader_read_le32(input->reader, &pe->opt32.BaseOfData);
+        rd_reader_read_le32(input->reader, &pe->opt32.ImageBase);
         pe->imagebase = pe->opt32.ImageBase;
         pe->entrypoint = pe->opt32.AddressOfEntryPoint;
     }
     else if(pe->opt32.Magic == PE_NT_OPTIONAL_HDR64_MAGIC) {
-        rd_reader_read_le64(req->input, &pe->opt64.ImageBase);
+        rd_reader_read_le64(input->reader, &pe->opt64.ImageBase);
         pe->imagebase = pe->opt64.ImageBase;
         pe->entrypoint = pe->opt64.AddressOfEntryPoint;
     }
@@ -53,43 +53,43 @@ static bool pe_parse(RDLoader* ldr, const RDParseRequest* req) {
         return false;
     }
 
-    rd_reader_read_le32(req->input, &pe->opt32.SectionAlignment);
-    rd_reader_read_le32(req->input, &pe->opt32.FileAlignment);
-    rd_reader_read_le16(req->input, &pe->opt32.MajorOperatingSystemVersion);
-    rd_reader_read_le16(req->input, &pe->opt32.MinorOperatingSystemVersion);
-    rd_reader_read_le16(req->input, &pe->opt32.MajorImageVersion);
-    rd_reader_read_le16(req->input, &pe->opt32.MinorImageVersion);
-    rd_reader_read_le16(req->input, &pe->opt32.MajorSubsystemVersion);
-    rd_reader_read_le16(req->input, &pe->opt32.MinorSubsystemVersion);
-    rd_reader_read_le32(req->input, &pe->opt32.Win32VersionValue);
-    rd_reader_read_le32(req->input, &pe->opt32.SizeOfImage);
-    rd_reader_read_le32(req->input, &pe->opt32.SizeOfHeaders);
-    rd_reader_read_le32(req->input, &pe->opt32.CheckSum);
-    rd_reader_read_le16(req->input, &pe->opt32.Subsystem);
-    rd_reader_read_le16(req->input, &pe->opt32.DllCharacteristics);
+    rd_reader_read_le32(input->reader, &pe->opt32.SectionAlignment);
+    rd_reader_read_le32(input->reader, &pe->opt32.FileAlignment);
+    rd_reader_read_le16(input->reader, &pe->opt32.MajorOperatingSystemVersion);
+    rd_reader_read_le16(input->reader, &pe->opt32.MinorOperatingSystemVersion);
+    rd_reader_read_le16(input->reader, &pe->opt32.MajorImageVersion);
+    rd_reader_read_le16(input->reader, &pe->opt32.MinorImageVersion);
+    rd_reader_read_le16(input->reader, &pe->opt32.MajorSubsystemVersion);
+    rd_reader_read_le16(input->reader, &pe->opt32.MinorSubsystemVersion);
+    rd_reader_read_le32(input->reader, &pe->opt32.Win32VersionValue);
+    rd_reader_read_le32(input->reader, &pe->opt32.SizeOfImage);
+    rd_reader_read_le32(input->reader, &pe->opt32.SizeOfHeaders);
+    rd_reader_read_le32(input->reader, &pe->opt32.CheckSum);
+    rd_reader_read_le16(input->reader, &pe->opt32.Subsystem);
+    rd_reader_read_le16(input->reader, &pe->opt32.DllCharacteristics);
 
     if(pe->opt32.Magic == PE_NT_OPTIONAL_HDR32_MAGIC) {
-        rd_reader_read_le32(req->input, &pe->opt32.SizeOfStackReserve);
-        rd_reader_read_le32(req->input, &pe->opt32.SizeOfStackCommit);
-        rd_reader_read_le32(req->input, &pe->opt32.SizeOfHeapReserve);
-        rd_reader_read_le32(req->input, &pe->opt32.SizeOfHeapCommit);
-        rd_reader_read_le32(req->input, &pe->opt32.LoaderFlags);
-        rd_reader_read_le32(req->input, &pe->opt32.NumberOfRvaAndSizes);
+        rd_reader_read_le32(input->reader, &pe->opt32.SizeOfStackReserve);
+        rd_reader_read_le32(input->reader, &pe->opt32.SizeOfStackCommit);
+        rd_reader_read_le32(input->reader, &pe->opt32.SizeOfHeapReserve);
+        rd_reader_read_le32(input->reader, &pe->opt32.SizeOfHeapCommit);
+        rd_reader_read_le32(input->reader, &pe->opt32.LoaderFlags);
+        rd_reader_read_le32(input->reader, &pe->opt32.NumberOfRvaAndSizes);
         pe->section_align = pe->opt32.SectionAlignment;
     }
     else if(pe->opt32.Magic == PE_NT_OPTIONAL_HDR64_MAGIC) {
-        rd_reader_read_le64(req->input, &pe->opt64.SizeOfStackReserve);
-        rd_reader_read_le64(req->input, &pe->opt64.SizeOfStackCommit);
-        rd_reader_read_le64(req->input, &pe->opt64.SizeOfHeapReserve);
-        rd_reader_read_le64(req->input, &pe->opt64.SizeOfHeapCommit);
-        rd_reader_read_le32(req->input, &pe->opt32.LoaderFlags);
-        rd_reader_read_le32(req->input, &pe->opt32.NumberOfRvaAndSizes);
+        rd_reader_read_le64(input->reader, &pe->opt64.SizeOfStackReserve);
+        rd_reader_read_le64(input->reader, &pe->opt64.SizeOfStackCommit);
+        rd_reader_read_le64(input->reader, &pe->opt64.SizeOfHeapReserve);
+        rd_reader_read_le64(input->reader, &pe->opt64.SizeOfHeapCommit);
+        rd_reader_read_le32(input->reader, &pe->opt32.LoaderFlags);
+        rd_reader_read_le32(input->reader, &pe->opt32.NumberOfRvaAndSizes);
         pe->section_align = pe->opt64.SectionAlignment;
     }
 
     for(int i = 0; i < PE_NUMBER_OF_DIRECTORY_ENTRIES; i++) {
-        rd_reader_read_le32(req->input, &pe->data_dirs[i].VirtualAddress);
-        rd_reader_read_le32(req->input, &pe->data_dirs[i].Size);
+        rd_reader_read_le32(input->reader, &pe->data_dirs[i].VirtualAddress);
+        rd_reader_read_le32(input->reader, &pe->data_dirs[i].Size);
     }
 
     if(pe->fileheader.NumberOfSections) {
@@ -99,26 +99,26 @@ static bool pe_parse(RDLoader* ldr, const RDParseRequest* req) {
         const u32 FIRST_SECTION =
             pe->dosheader.e_lfanew + pe->fileheader.SizeOfOptionalHeader + 0x18;
 
-        rd_reader_seek(req->input, FIRST_SECTION);
+        rd_reader_seek(input->reader, FIRST_SECTION);
 
         for(u16 i = 0; i < pe->fileheader.NumberOfSections; i++) {
-            if(!pe_read_section_header(req->input, &pe->sections[i]))
+            if(!pe_read_section_header(input->reader, &pe->sections[i]))
                 return false;
         }
     }
 
-    pe->dotnet_version = pe_dotnet_get_major(req->input, pe);
-    return !rd_reader_has_error(req->input);
+    pe->dotnet_version = pe_dotnet_get_major(input->reader, pe);
+    return !rd_reader_has_error(input->reader);
 }
 
-static bool pe_load(RDLoader* ldr, RDContext* ctx) {
+static bool pe_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     rd_kb_load(ctx, "pe/types");
 
     PEFormat* pe = (PEFormat*)ldr;
     rd_set_base_address(ctx, pe->imagebase);
 
     pe_set_bits(pe);
-    pe_parse_richheader(ctx, pe);
+    pe_parse_richheader(input->reader, pe);
 
     for(u16 i = 0; i < pe->fileheader.NumberOfSections; i++) {
         PESectionHeader* s = &pe->sections[i];
@@ -150,10 +150,10 @@ static bool pe_load(RDLoader* ldr, RDContext* ctx) {
         rd_map_segment_n(ctx, section_name, s->VirtualAddress, vsize, perm);
 
         if(s->PointerToRawData) {
-            rd_map_input_n(ctx, s->PointerToRawData, s->VirtualAddress,
-                           s->VirtualSize < s->SizeOfRawData
-                               ? s->VirtualSize
-                               : s->SizeOfRawData);
+            rd_map_input_n(
+                ctx, input->reader, s->PointerToRawData, s->VirtualAddress,
+                s->VirtualSize < s->SizeOfRawData ? s->VirtualSize
+                                                  : s->SizeOfRawData);
         }
     }
 
@@ -203,7 +203,7 @@ static bool pe_load(RDLoader* ldr, RDContext* ctx) {
 
     bool scan_wide = false;
     if(pe->classification.is_unicode ||
-       (rd_loader_options_get_bool(ctx, PE_OPT_WIDE_SCAN, &scan_wide) &&
+       (rd_plugin_options_get_bool(ctx, PE_OPT_WIDE_SCAN, &scan_wide) &&
         scan_wide))
         rd_set_scan_char16(ctx, true);
 
@@ -251,10 +251,10 @@ static const char* pe_get_name(const RDLoader* ldr) {
     return rd_format("Portable Executable (%s)", pe_kind);
 }
 
-static void pe_get_options(RDLoader* ldr, RDLoaderOptionBuilder* b) {
+static void pe_get_options(RDLoader* ldr, RDPluginOptionBuilder* b) {
     RD_UNUSED(ldr);
 
-    rd_loader_options_add_bool(b, PE_OPT_WIDE_SCAN, "Scan wide strings",
+    rd_plugin_options_add_bool(b, PE_OPT_WIDE_SCAN, "Scan wide strings",
                                "Automatic if unset", false);
 }
 

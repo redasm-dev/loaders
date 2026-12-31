@@ -26,8 +26,8 @@ static DEXParser* _dex_open(RDReader* r) {
     return p;
 }
 
-static bool dex_parse(RDLoader* ldr, const RDParseRequest* req) {
-    DEXParser* p = _dex_open(req->input);
+static bool dex_parse(RDLoader* ldr, const RDInput* input) {
+    DEXParser* p = _dex_open(input->reader);
     if(!p) return false;
 
     ((DEXLoader*)ldr)->version = p->version;
@@ -35,10 +35,10 @@ static bool dex_parse(RDLoader* ldr, const RDParseRequest* req) {
     return true;
 }
 
-static bool dex_load(RDLoader* ldr, RDContext* ctx) {
+static bool dex_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     RD_UNUSED(ldr);
 
-    DEXParser* p = _dex_open(rd_get_input_reader(ctx));
+    DEXParser* p = _dex_open(input->reader);
     if(!p) return false;
 
     rd_kb_load(ctx, "platform/android/dex");
@@ -58,7 +58,7 @@ static const char* dex_get_processor(const RDLoader* ldr) {
     return "android_dalvik";
 }
 
-static void dex_get_options(RDLoader* ldr, RDLoaderOptionBuilder* b) {
+static void dex_get_options(RDLoader* ldr, RDPluginOptionBuilder* b) {
     RD_UNUSED(ldr);
     dex_emit_get_options(b);
 }

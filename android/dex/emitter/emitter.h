@@ -4,4 +4,4 @@
 #include <redasm/redasm.h>
 
 bool dex_emit(RDContext* ctx, DEXParser* p, RDAddress base, usize index);
-void dex_emit_get_options(RDLoaderOptionBuilder* b);
+void dex_emit_get_options(RDPluginOptionBuilder* b);

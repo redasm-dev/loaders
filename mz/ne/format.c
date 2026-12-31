@@ -37,8 +37,7 @@ bool ne_read_header(RDReader* r, NEHeader* h) {
     return !rd_reader_has_error(r);
 }
 
-bool ne_load_segments(NEFormat* ne, RDContext* ctx) {
-    RDReader* r = rd_get_input_reader(ctx);
+bool ne_load_segments(NEFormat* ne, RDContext* ctx, RDReader* r) {
     u32 segtab_off = ne->base + ne->header.SegTableOffset;
     u32 sector_size = 1U << ne->header.FileAlnSzShftCnt;
 
@@ -69,7 +68,7 @@ bool ne_load_segments(NEFormat* ne, RDContext* ctx) {
         // Segment is mapped but left without backing data
         if(seg.SectorBase) {
             u32 file_off = (u32)seg.SectorBase * sector_size;
-            rd_map_input_n(ctx, file_off, base, file_size);
+            rd_map_input_n(ctx, r, file_off, base, file_size);
         }
     }
 

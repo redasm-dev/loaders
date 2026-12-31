@@ -75,4 +75,4 @@ static inline RDAddress ne_seg_address(u16 seg_idx, u16 offset) {
 }
 
 bool ne_read_header(RDReader* r, NEHeader* h);
-bool ne_load_segments(NEFormat* ne, RDContext* ctx);
+bool ne_load_segments(NEFormat* ne, RDContext* ctx, RDReader* r);

@@ -2,11 +2,11 @@
 #include "common.h"
 #include "z80/z80_format.h"
 
-static bool z80_parse(RDLoader* ldr, const RDParseRequest* req) {
-    if(rd_stricmp(req->ext, "z80") != 0) return false;
+static bool z80_parse(RDLoader* ldr, const RDInput* input) {
+    if(rd_stricmp(input->ext, "z80") != 0) return false;
 
     Z80Format* z80 = (Z80Format*)ldr;
-    if(!z80_read_header_base(req->input, &z80->hdr_base)) return false;
+    if(!z80_read_header_base(input->reader, &z80->hdr_base)) return false;
 
     u8 int_mode = z80->hdr_base.im_flags & 0x03;
     if(int_mode > 2) return false;
@@ -15,7 +15,7 @@ static bool z80_parse(RDLoader* ldr, const RDParseRequest* req) {
         z80->version = 1;
     }
     else {
-        if(!z80_read_header_ext(req->input, &z80->hdr_ext)) return false;
+        if(!z80_read_header_ext(input->reader, &z80->hdr_ext)) return false;
 
         if(z80->hdr_ext.hw_mode > 1) {
             RD_LOG_WARN(
@@ -33,23 +33,22 @@ static bool z80_parse(RDLoader* ldr, const RDParseRequest* req) {
             return false;
     }
 
-    z80->body_start = rd_reader_tell(req->input);
+    z80->body_start = rd_reader_tell(input->reader);
     return true;
 }
 
-static bool z80_load(RDLoader* ldr, RDContext* ctx) {
+static bool z80_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     zx_setup_string_terminators(ctx);
 
     Z80Format* z80 = (Z80Format*)ldr;
-    RDReader* r = rd_get_input_reader(ctx);
 
     z80_init_registers(ctx, z80);
 
     switch(z80->version) {
-        case 1: return z80_load_v1(ctx, r, z80);
+        case 1: return z80_load_v1(ctx, input->reader, z80);
 
         case 2:
-        case 3: return z80_load_v2_v3(ctx, r, z80);
+        case 3: return z80_load_v2_v3(ctx, input->reader, z80);
 
         default: break;
     }

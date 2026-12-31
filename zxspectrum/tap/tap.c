@@ -29,55 +29,56 @@ static bool _tap_compute_ram_size(RDReader* r, RDAddress* out_ram_end) {
     return true;
 }
 
-static bool tap_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool tap_parse(RDLoader* ldr, const RDInput* input) {
     RD_UNUSED(ldr);
 
-    if(rd_stricmp(req->ext, "tap") != 0) return false;
+    if(rd_stricmp(input->ext, "tap") != 0) return false;
 
-    usize len = rd_reader_get_length(req->input);
+    usize len = rd_reader_get_length(input->reader);
     if(len < 4) return false; // can't even hold one minimal block
 
     u16 block_len;
     u8 flag;
-    if(!rd_reader_read_le16(req->input, &block_len)) return false;
+    if(!rd_reader_read_le16(input->reader, &block_len)) return false;
 
     if(block_len == 0 || (usize)(block_len + 2) > len)
         return false; // declared length can't exceed the file itself
 
-    if(!rd_reader_read_byte(req->input, &flag)) return false;
+    if(!rd_reader_read_byte(input->reader, &flag)) return false;
 
     if(flag == 0x00) { // header block
         if(block_len != 19)
             return false; // header blocks are always exactly 19 bytes total
 
         TapBlockHeader hdr;
-        if(!tap_read_block_header(req->input, &hdr)) return false;
+        if(!tap_read_block_header(input->reader, &hdr)) return false;
         if(hdr.type > 3) return false;
 
         // verify the checksum for real, re-reading from the flag byte
         // rather than trusting the fields alone
-        rd_reader_seek(req->input, 2);
+        rd_reader_seek(input->reader, 2);
         u8 checksum = 0;
 
         for(u16 i = 0; i < block_len; i++) {
             u8 b;
-            if(!rd_reader_read_byte(req->input, &b)) return false;
+            if(!rd_reader_read_byte(input->reader, &b)) return false;
             checksum ^= b;
         }
 
         if(checksum != 0) return false;
     }
-    else if(flag != 0xFF)
+    else if(flag != 0xFF) {
         return false;
+    }
 
     return true;
 }
 
-static bool tap_load(RDLoader* ldr, RDContext* ctx) {
+static bool tap_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     RD_UNUSED(ldr);
 
     zx_setup_string_terminators(ctx);
-    RDReader* r = rd_get_input_reader(ctx);
+    RDReader* r = input->reader;
 
     RDAddress ram_end;
     if(!_tap_compute_ram_size(r, &ram_end)) return false;
@@ -118,7 +119,7 @@ static bool tap_load(RDLoader* ldr, RDContext* ctx) {
             const char* entry_name =
                 tap_trim_filename(prev_header.filename, name, sizeof(name));
 
-            rd_map_input_n(ctx, payload_start, cursor, payload_len);
+            rd_map_input_n(ctx, r, payload_start, cursor, payload_len);
 
             if(prev_header.type == TAP_TYPE_PROGRAM) {
                 rd_library_name(ctx, cursor, entry_name);

@@ -116,10 +116,10 @@ static bool _gba_parse_address(const GBACartridge* gba, u32* addr) {
     return true;
 }
 
-static bool gba_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool gba_parse(RDLoader* ldr, const RDInput* input) {
     GBACartridge* gba = (GBACartridge*)ldr;
 
-    if(!_gba_read_cartridge(req->input, gba) || gba->fixed_val != 0x96)
+    if(!_gba_read_cartridge(input->reader, gba) || gba->fixed_val != 0x96)
         return false;
 
     if(!_gba_validate_title_or_code(gba->game_title, sizeof(gba->game_title)))
@@ -132,16 +132,15 @@ static bool gba_parse(RDLoader* ldr, const RDParseRequest* req) {
         return false;
 
     u8 checksum;
-    if(!_gba_calculate_checksum(req->input, &checksum) ||
+    if(!_gba_calculate_checksum(input->reader, &checksum) ||
        gba->header_checksum != checksum)
         return false;
 
     return true;
 }
 
-static bool gba_load(RDLoader* ldr, RDContext* ctx) {
+static bool gba_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     GBACartridge* gba = (GBACartridge*)ldr;
-    RDReader* r = rd_get_input_reader(ctx);
 
     // clang-format off
     rd_map_segment_n(ctx, "EWRAM", GBA_EWRAM_START, GBA_EWRAM_SIZE, RD_SP_RW);
@@ -150,18 +149,19 @@ static bool gba_load(RDLoader* ldr, RDContext* ctx) {
     rd_map_segment_n(ctx, "PALETTE", GBA_PALETTE_START, GBA_PALETTE_SIZE, RD_SP_RW);
     rd_map_segment_n(ctx, "VRAM", GBA_VRAM_START, GBA_VRAM_SIZE, RD_SP_RW);
     rd_map_segment_n(ctx, "OAM", GBA_OAM_START, GBA_OAM_SIZE, RD_SP_RW);
-    rd_map_segment_n(ctx, "ROM", GBA_ROM_START, rd_reader_get_length(r), RD_SP_RX);
+    rd_map_segment_n(ctx, "ROM", GBA_ROM_START, rd_reader_get_length(input->reader), RD_SP_RX);
     // clang-format on
 
     rd_kb_load(ctx, "platform/gameboy/gba");
 
-    rd_map_input_n(ctx, 0, GBA_ROM_START, rd_reader_get_length(r));
+    rd_map_input_n(ctx, input->reader, 0, GBA_ROM_START,
+                   rd_reader_get_length(input->reader));
     rd_set_entry_point(ctx, GBA_ROM_START, NULL);
     rd_library_type(ctx, GBA_ROM_START + sizeof(u32), "GBA_CARTRIDGE", 0,
                     RD_TYPE_NONE);
 
     u32 target;
-    usize rom_size = rd_reader_get_length(r);
+    usize rom_size = rd_reader_get_length(input->reader);
 
     if(_gba_parse_address(gba, &target) && target >= GBA_ROM_START &&
        target - GBA_ROM_START < rom_size)

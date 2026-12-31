@@ -1,6 +1,6 @@
 #include "modules.h"
 
-NEModuleSlice ne_moduleslice_create(NEFormat* ne, RDContext* ctx) {
+NEModuleSlice ne_moduleslice_create(NEFormat* ne, RDReader* r) {
     const NEHeader* hdr = &ne->header;
 
     NEModuleSlice modules = {
@@ -9,7 +9,6 @@ NEModuleSlice ne_moduleslice_create(NEFormat* ne, RDContext* ctx) {
         .length = hdr->ModRefs,
     };
 
-    RDReader* r = rd_get_input_reader(ctx);
     u32 mrt_off = ne->base + hdr->ModRefTableOffset;
     u32 int_base = ne->base + hdr->ImportNamesTableOffset;
 

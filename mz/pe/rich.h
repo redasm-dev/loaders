@@ -39,4 +39,4 @@ typedef enum PERichStatus {
     PE_RICH_CORRUPTED,  // markers found, decoded, but checksum mismatch
 } PERichStatus;
 
-void pe_parse_richheader(RDContext* ctx, PEFormat* pe);
+void pe_parse_richheader(RDReader* r, PEFormat* pe);

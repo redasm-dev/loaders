@@ -18,33 +18,33 @@ typedef struct PsxExeHeader {
     u32 SavedSP, SavedFP, SavedGP, SavedRA, SavedS0;
 } PsxExeHeader;
 
-static bool psx_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool psx_parse(RDLoader* ldr, const RDInput* ipnut) {
     PsxExeHeader* h = (PsxExeHeader*)ldr;
 
-    rd_reader_read_exact(req->input, h->id, sizeof(h->id));
-    rd_reader_read_le32(req->input, &h->text);
-    rd_reader_read_le32(req->input, &h->data);
-    rd_reader_read_le32(req->input, &h->pc0);
-    rd_reader_read_le32(req->input, &h->gp0);
-    rd_reader_read_le32(req->input, &h->t_addr);
-    rd_reader_read_le32(req->input, &h->t_size);
-    rd_reader_read_le32(req->input, &h->d_addr);
-    rd_reader_read_le32(req->input, &h->d_size);
-    rd_reader_read_le32(req->input, &h->b_addr);
-    rd_reader_read_le32(req->input, &h->b_size);
-    rd_reader_read_le32(req->input, &h->s_addr);
-    rd_reader_read_le32(req->input, &h->s_size);
-    rd_reader_read_le32(req->input, &h->SavedSP);
-    rd_reader_read_le32(req->input, &h->SavedFP);
-    rd_reader_read_le32(req->input, &h->SavedGP);
-    rd_reader_read_le32(req->input, &h->SavedRA);
-    rd_reader_read_le32(req->input, &h->SavedS0);
+    rd_reader_read_exact(ipnut->reader, h->id, sizeof(h->id));
+    rd_reader_read_le32(ipnut->reader, &h->text);
+    rd_reader_read_le32(ipnut->reader, &h->data);
+    rd_reader_read_le32(ipnut->reader, &h->pc0);
+    rd_reader_read_le32(ipnut->reader, &h->gp0);
+    rd_reader_read_le32(ipnut->reader, &h->t_addr);
+    rd_reader_read_le32(ipnut->reader, &h->t_size);
+    rd_reader_read_le32(ipnut->reader, &h->d_addr);
+    rd_reader_read_le32(ipnut->reader, &h->d_size);
+    rd_reader_read_le32(ipnut->reader, &h->b_addr);
+    rd_reader_read_le32(ipnut->reader, &h->b_size);
+    rd_reader_read_le32(ipnut->reader, &h->s_addr);
+    rd_reader_read_le32(ipnut->reader, &h->s_size);
+    rd_reader_read_le32(ipnut->reader, &h->SavedSP);
+    rd_reader_read_le32(ipnut->reader, &h->SavedFP);
+    rd_reader_read_le32(ipnut->reader, &h->SavedGP);
+    rd_reader_read_le32(ipnut->reader, &h->SavedRA);
+    rd_reader_read_le32(ipnut->reader, &h->SavedS0);
 
-    return !rd_reader_has_error(req->input) &&
+    return !rd_reader_has_error(ipnut->reader) &&
            !strncmp(h->id, PSXEXE_SIGNATURE, sizeof(h->id));
 }
 
-static bool psx_load(RDLoader* ldr, RDContext* ctx) {
+static bool psx_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     PsxExeHeader* h = (PsxExeHeader*)ldr;
 
     if(!rd_map_segment(ctx, "RAM", PSX_USER_RAM_START, PSX_USER_RAM_END,
@@ -52,7 +52,8 @@ static bool psx_load(RDLoader* ldr, RDContext* ctx) {
         return false;
     }
 
-    if(!rd_map_input_n(ctx, PSXEXE_TEXT_OFFSET, h->t_addr, h->t_size))
+    if(!rd_map_input_n(ctx, input->reader, PSXEXE_TEXT_OFFSET, h->t_addr,
+                       h->t_size))
         return false;
 
     if(h->gp0) {

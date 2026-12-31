@@ -62,8 +62,8 @@ static bool _dex_emit_bytes(RDContext* ctx, DEXParser* p, RDAddress base,
     RDAddress dst = base + s->offset;
 
     // standalone .dex: keep the link between addresses and file offsets
-    if(p->reader == rd_get_input_reader(ctx))
-        return rd_map_input_n(ctx, src, dst, s->size);
+    // if(p->reader == rd_get_input_reader(ctx))
+    //     return rd_map_input_n(ctx, src, dst, s->size);
 
     DEXCopy c = {.ctx = ctx, .address = dst, .ok = true};
 
@@ -182,16 +182,16 @@ bool dex_emit(RDContext* ctx, DEXParser* p, RDAddress base, usize index) {
     return true;
 }
 
-void dex_emit_get_options(RDLoaderOptionBuilder* b) {
+void dex_emit_get_options(RDPluginOptionBuilder* b) {
     // clang-format off
-    rd_loader_options_set_group(b, "Framework");
-    rd_loader_options_add_bool(b, "dex_skip_android", "Skip android.*", NULL, true);
-    rd_loader_options_add_bool(b, "dex_skip_java", "Skip java.* and javax.*", NULL, true);
+    rd_plugin_options_set_group(b, "Framework");
+    rd_plugin_options_add_bool(b, "dex_skip_android", "Skip android.*", NULL, true);
+    rd_plugin_options_add_bool(b, "dex_skip_java", "Skip java.* and javax.*", NULL, true);
 
-    rd_loader_options_set_group(b, "Bundled libraries");
-    rd_loader_options_add_bool(b, "dex_skip_support", "Skip android.support.*", NULL, true);
-    rd_loader_options_add_bool(b, "dex_skip_androidx", "Skip androidx.*", NULL, true);
-    rd_loader_options_add_bool(b, "dex_skip_google", "Skip com.google.*", NULL, true);
-    rd_loader_options_add_bool(b, "dex_skip_kotlin", "Skip kotlin.*", NULL, true);
+    rd_plugin_options_set_group(b, "Bundled libraries");
+    rd_plugin_options_add_bool(b, "dex_skip_support", "Skip android.support.*", NULL, true);
+    rd_plugin_options_add_bool(b, "dex_skip_androidx", "Skip androidx.*", NULL, true);
+    rd_plugin_options_add_bool(b, "dex_skip_google", "Skip com.google.*", NULL, true);
+    rd_plugin_options_add_bool(b, "dex_skip_kotlin", "Skip kotlin.*", NULL, true);
     // clang-format on
 }

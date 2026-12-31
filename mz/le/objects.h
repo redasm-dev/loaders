@@ -38,4 +38,4 @@ typedef struct LEObjectSlice {
 
 LEObjectSlice le_objectslice_create(const LEFormat* le);
 void le_objectslice_destroy(LEObjectSlice* self);
-bool le_segments_load(LEFormat* le, RDContext* ctx);
+bool le_segments_load(LEFormat* le, RDContext* ctx, RDReader* r);

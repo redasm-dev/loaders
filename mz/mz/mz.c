@@ -49,13 +49,13 @@ static usize _mz_image_size(const MZDosHeader* dh) {
 //     }
 // }
 
-static bool mz_parse(RDLoader* ldr, const RDParseRequest* req) {
+static bool mz_parse(RDLoader* ldr, const RDInput* input) {
     MZDosHeader* dh = (MZDosHeader*)ldr;
-    if(!mz_read_dos_header(req->input, dh)) return false;
-    return mz_match_signature(req->input, dh, 0);
+    if(!mz_read_dos_header(input->reader, dh)) return false;
+    return mz_match_signature(input->reader, dh, 0);
 }
 
-static bool mz_load(RDLoader* ldr, RDContext* ctx) {
+static bool mz_load(RDLoader* ldr, const RDInput* input, RDContext* ctx) {
     MZDosHeader* dh = (MZDosHeader*)ldr;
     usize hdrbytes = _mz_header_size(dh);
     usize imgsize = _mz_image_size(dh) - hdrbytes;
@@ -64,7 +64,7 @@ static bool mz_load(RDLoader* ldr, RDContext* ctx) {
     // Load image starts at paragraph 0 (load segment fixed at 0x0000)
     RDAddress baseaddr = (RDAddress)MZ_LOAD_SEGMENT * MZ_PARAGRAPH;
     rd_map_segment(ctx, "MEM", baseaddr, baseaddr + 0x10000, RD_SP_RWX);
-    rd_map_input_n(ctx, hdrbytes, baseaddr, imgsize);
+    rd_map_input_n(ctx, input->reader, hdrbytes, baseaddr, imgsize);
 
     // _mz_parse_relocs(dh, ctx);
 

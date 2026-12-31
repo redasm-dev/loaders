@@ -28,9 +28,8 @@ static u32 _pe_calculate_checksum(PERichParse* p, PEFormat* pe) {
     return chksum;
 }
 
-static bool _pe_read_richheader(RDContext* ctx, const PEFormat* pe,
+static bool _pe_read_richheader(RDReader* r, const PEFormat* pe,
                                 PERichParse* p) {
-    RDReader* r = rd_get_input_reader(ctx);
     usize n_bytes = pe->dosheader.e_lfanew - sizeof(u32);
     if(n_bytes >= rd_reader_get_length(r)) return false;
 
@@ -71,10 +70,10 @@ static bool _pe_read_richheader(RDContext* ctx, const PEFormat* pe,
     return true;
 }
 
-void pe_parse_richheader(RDContext* ctx, PEFormat* pe) {
+void pe_parse_richheader(RDReader* r, PEFormat* pe) {
     PERichParse s = {0};
 
-    if(!_pe_read_richheader(ctx, pe, &s)) {
+    if(!_pe_read_richheader(r, pe, &s)) {
         pe->rich_header.status =
             (s.length == s.rich_idx || s.dans_idx == s.length)
                 ? PE_RICH_ABSENT

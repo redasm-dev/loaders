@@ -13,7 +13,7 @@ typedef struct NEModuleSlice {
     usize length;
 } NEModuleSlice;
 
-NEModuleSlice ne_moduleslice_create(NEFormat* ne, RDContext* ctx);
+NEModuleSlice ne_moduleslice_create(NEFormat* ne, RDReader* r);
 void ne_moduleslice_destroy(NEModuleSlice* self);
 void ne_moduleslice_build_imports(NEModuleSlice* self, NEFormat* ne,
                                   RDContext* ctx);
