@@ -17,7 +17,7 @@ static bool sna_parse(RDLoader* ldr, const RDInput* input) {
 
     SNAFormat* sna = (SNAFormat*)ldr;
     if(!sna_read_header(input->reader, &sna->header)) return false;
-    if(sna->header.int_flag & ~0x04) return false;
+    if(sna->header.int_flag != 0x00 && sna->header.int_flag != 0x04 && sna->header.int_flag != 0xFF) return false;
     if(sna->header.int_mode > 2) return false;
 
     if(sna->header.border_color > 7 && sna->header.border_color != 0x71 &&
